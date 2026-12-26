@@ -59,9 +59,13 @@ Some protective settings break websites or remove useful functions. They are lis
 | Intel and AMD | `ghost-prefs_<version>_amd64.deb` |
 | ARM, for example Linux phones | `ghost-prefs_<version>_arm64.deb` |
 
+In a terminal, in the download folder:
+
 ```sh
 sudo apt install ./ghost-prefs_*.deb
 ```
+
+Some app stores cannot open `.deb` files, for example GNOME Software without its add-on for Debian packages. The terminal command works there as well.
 
 **From source:**
 

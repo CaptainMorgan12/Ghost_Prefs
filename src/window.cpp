@@ -520,7 +520,7 @@ void Window::ticked(QTreeWidgetItem *i) {
             if (child && s.name != i->data(0, Qt::UserRole).toString()) continue;
             if (!on) m_ticks.remove(s.name), m_forced.remove(s.name);
             else {
-                if (child || l->settings.size() == 1) m_forced << s.name;     // chosen by hand, one by one: also where something speaks against it
+                if (child || l->settings.size() == 1 || m_store->state(s) == St::Changed) m_forced << s.name;     // chosen by hand, one by one: also where something speaks against it
                 if (can(*l, s)) m_ticks << s.name;
             }
         }
@@ -579,7 +579,7 @@ void Window::buttons() {
     int ours = 0;
     if (ready) for (const Line &l : m_lines) for (const Setting &s : l.settings) ours += m_ticks.contains(s.name) && m_store->ours(s.name);
     int n = 0;
-    if (ready) for (const auto &x : chosen()) n += !m_store->ours(x.second.name);
+    if (ready) for (const auto &x : chosen()) n += m_store->needs(x.second, m_forced.contains(x.second.name));
     if (ready && !open && !m_waiting) m_store->settle();
     if (m_waiting && ready && !open && (m_pid <= 0 || ::kill(pid_t(m_pid), 0) != 0)) {      // closed, and the process has ended
         m_timer.start(2000);
@@ -632,7 +632,7 @@ void Window::buttons() {
     if (m_scan) return m_info->setText("Checking " + m_store->profile.browser + " ...");
     int waiting = 0;
     for (const Line &l : m_lines) for (const Setting &s : l.settings) waiting += m_store->state(s) == St::Next;
-    m_info->setText((!m_said.isEmpty() ? m_said : n ? QString("Override will change %1 settings.").arg(n) : waiting ? QString(open ? "%1 settings are applied. <b>Restart %2 for them to take effect.</b>" : "%1 settings are applied to this profile. They take effect when %2 is started with it.").arg(waiting).arg(m_store->profile.browser) : "No changes pending.") );
+    m_info->setText((!m_said.isEmpty() ? m_said : n ? QString(n == 1 ? "Override will change %1 setting." : "Override will change %1 settings.").arg(n) : waiting ? QString(open ? (waiting == 1 ? "%1 setting is waiting for the next start. <b>Restart %2 for it to take effect.</b>" : "%1 settings are waiting for the next start. <b>Restart %2 for them to take effect.</b>") : waiting == 1 ? "%1 setting is applied to this profile. It takes effect when %2 is started with it." : "%1 settings are applied to this profile. They take effect when %2 is started with it.").arg(waiting).arg(m_store->profile.browser) : "No changes pending.") );
 }
 
 void Window::press(int what) {                   // the browser keeps its settings in memory while it is open and writes them back when it closes
@@ -666,15 +666,18 @@ void Window::finish(int what) {
     if (!again) return;
     const Profile p = m_store->profile;
     m_store->keepTabs();
-    const QString said = m_said.section(" They take effect", 0, 0);
+    const QString said = m_said.section(QRegularExpression(" (They take|It takes) effect"), 0, 0);
     say(said + (launch(p.exe, p.standard ? QStringList() : QStringList{"--no-remote", "--profile", p.path}) ? " " + p.browser + " is restarting." : " Start " + p.browser + "."));
 }
 
 void Window::apply() {
     int n = 0;
-    const QString e = m_store->override_(chosen(), &n);
+    QList<QPair<Line, Setting>> list;
+    for (const auto &x : chosen()) if (m_store->needs(x.second, m_forced.contains(x.second.name))) list << x;
+    const QString e = m_store->override_(list, &n);
+    m_forced.clear();
     show_();
-    say(e.isEmpty() ? QString("%1 settings applied. They take effect when %2 is %3.").arg(n).arg(m_store->profile.browser, m_store->profile.running() ? "restarted" : "started") : e.toHtmlEscaped());
+    say(e.isEmpty() ? QString(n == 1 ? "%1 setting applied. It takes effect when %2 is %3." : "%1 settings applied. They take effect when %2 is %3.").arg(n).arg(m_store->profile.browser, m_store->profile.running() ? "restarted" : "started") : e.toHtmlEscaped());
 }
 
 void Window::revert() {
@@ -683,7 +686,7 @@ void Window::revert() {
     int n = 0;
     const QString e = m_store->revert(names, &n, &kept);
     show_();
-    say(!e.isEmpty() ? e.toHtmlEscaped() : QString("%1 old settings restored.").arg(n) + (kept.isEmpty() ? "" : " Not restored, because changed later: " + kept.join(", ").toHtmlEscaped()));
+    say(!e.isEmpty() ? e.toHtmlEscaped() : QString(n == 1 ? "%1 old setting restored." : "%1 old settings restored.").arg(n) + (kept.isEmpty() ? "" : " Not restored, because changed later: " + kept.join(", ").toHtmlEscaped()));
 }
 
 void Window::check() {

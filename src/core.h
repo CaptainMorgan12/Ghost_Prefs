@@ -37,6 +37,7 @@ public:
     Store(const Profile &p, const QList<Line> &lines);
     void read();
     St state(const Setting &s) const;
+    bool needs(const Setting &s, bool again) const;      // is there something to write? again: chosen anew although it was changed later
     bool untouchable(const Setting &s) const;  // a service in use that is never changed, also not by hand
     QString reason(const Line &l, const Setting &s) const;   // why it is left out, empty = nothing against it
     bool ours(const QString &name) const { return m_state.contains(name); }
@@ -64,6 +65,7 @@ private:
     QJsonObject m_state;                       // name -> {value, write, old}
     QMap<QString, Known> m_known;
     bool m_waiting = false, m_madeUser = false;
+    void started();                            // the browser was started since the last change: nothing is new any more
     QString m_openSince;                       // the browser was open when we wrote: time of that start
 };
 

@@ -81,4 +81,13 @@ for w in ('.mozilla/firefox', '.var/app/org.mozilla.firefox/.mozilla/firefox', '
     p = P(where=w); o = p.run('--profiles'); ok('found in ' + w, o.count('\n') == 1, o); p.end()
 for w in ('.thunderbird', '.config/thunderbird'): p = P(where=w); ok('not a browser: ' + w, 'closed' not in p.run('--profiles')); p.end()
 p = P('user_pref("a", 1);\n', 'user_pref("app.normandy.enabled", true); // mine\n/* user_pref("app.shield.optoutstudies.enabled", true); */\n'); before = p.both(); p.run('--override', 'studies'); u = p.read('user.js'); ok('our block stands behind own lines and wins', u.rfind('app.normandy.enabled", false') > u.find('app.normandy.enabled", true')); p.run('--revert'); ok('and own user.js comes back exactly', p.both() == before, p.both()); p.end()
+for how in ('closed', 'open'):        # one more setting later: only that one is written and waits, what was switched on again by hand stays
+    p = P(); p.run('--override'); p.start(); p.start(browser__ai__control__translations='"enabled"'); u, r = p.read('user.js'), p.read('prefs.js')
+    if how == 'open': f = open(p.d + '/.parentlock', 'r+'); fcntl.lockf(f, fcntl.LOCK_EX)
+    o = p.run('--override', 'gpc'); p.run('--override'); st = p.state(); wait = [n for n in st if st[n] == 'next start']
+    ok('one more, browser %s: only this one waits' % how, wait == ['privacy.globalprivacycontrol.enabled'] and o.startswith('1 settings written'), (o, wait))
+    new = lambda a, b: sorted(set((b or '').splitlines()) - set((a or '').splitlines()))
+    ok('and only this one is written', [l for l in new(u, p.read('user.js')) + new(r, p.read('prefs.js')) if 'pref(' in l] == ['user_pref("privacy.globalprivacycontrol.enabled", true);'], new(u, p.read('user.js')) + new(r, p.read('prefs.js')))
+    if how == 'open': f.close()
+    p.start(); st = p.state(); ok('after the start nothing waits', 'next start' not in st.values() and st['privacy.globalprivacycontrol.enabled'] == 'applied' and 'translations", "enabled"' in p.read('prefs.js'), [n for n in st if st[n] == 'next start']); p.end()
 print('RESULT', 'PASS' if not bad else '%d BAD' % bad); sys.exit(bool(bad))

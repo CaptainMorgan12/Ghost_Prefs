@@ -79,7 +79,7 @@ static int commandLine(QCoreApplication &app) {
                 if (ask.isEmpty() ? !l.tick : !ask.contains(l.id)) continue;
                 const QString why = store.reason(l, s);
                 const St x = store.state(s);
-                if (why.isEmpty() || (p.isSet("force") && s.write != "show" && x != St::Missing && x != St::Locked && !store.untouchable(s))) list << qMakePair(l, s);
+                if (why.isEmpty() || (p.isSet("force") && s.write != "show" && x != St::Missing && x != St::Locked && !store.untouchable(s))) { if (store.needs(s, !ask.isEmpty())) list << qMakePair(l, s); }
                 else out << "left out: " << s.name << " (" << why << ")\n";
             }
         int n = 0;

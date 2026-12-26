@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.6 (2026-12-26)
+
+- Fixed: after one new override, all earlier ones were shown as waiting for the next start
+- Fixed: Override writes only new selections; settings enabled again in Firefox are no longer overwritten
+
 ## 0.3.5 (2026-12-26)
 
 - Added: packages for Intel/AMD and ARM, built and tested by GitHub Actions

@@ -292,7 +292,8 @@ St Store::state(const Setting &s) const {
     const QString cur = m_prefs.value(s.name), def = defaultOf(s), eff = cur.isEmpty() ? def : cur;
     if (m_known.value(s.name).locked) return def == s.value ? St::Already : St::Locked;
     if (ours(s.name)) {
-        if (m_waiting) return St::Next;
+        const QJsonObject o = m_state.value(s.name).toObject();
+        if (m_waiting && (o.contains("new") ? o["new"].toBool() : eff != s.value)) return St::Next;      // only what was written since the last start
         return eff == s.value || (cur.isEmpty() && m_known.isEmpty()) ? St::Applied : St::Changed;   // the browser does not store what equals its default, and before a check we do not know that default
     }
     if (eff == s.value) return St::Already;
@@ -405,6 +406,20 @@ static QByteArray withBlock(const QByteArray &text, const Prefs &block) {
     return o + END + '\n';
 }
 
+bool Store::needs(const Setting &s, bool again) const {
+    if (!ours(s.name)) return true;
+    const QJsonObject o = m_state.value(s.name).toObject();
+    return o["value"].toString() != s.value || (o["write"].toString() == "fixed" && !m_block.contains(s.name)) || (again && state(s) == St::Changed);
+}
+
+void Store::started() {
+    if (m_waiting) return;
+    for (const QString &k : m_state.keys()) {
+        QJsonObject o = m_state.value(k).toObject();
+        o["new"] = false, m_state[k] = o;
+    }
+}
+
 QString Store::override_(const QList<QPair<Line, Setting>> &list, int *done) {
     const qint64 open = profile.pid();
     std::unique_ptr<ProfileLock> lock;
@@ -416,6 +431,7 @@ QString Store::override_(const QList<QPair<Line, Setting>> &list, int *done) {
     for (const auto &x : list) if (untouchable(x.second)) return x.second.name + " is not changed while it is in use.";
     for (const auto &x : list) if (const QString w = protects(x.second.name); !w.isEmpty() && x.second.write != "show") return x.second.name + " is never written: " + w;
     if (m_userText.isEmpty() && !QFile::exists(profile.path + "/user.js")) m_madeUser = true;
+    started();
     m_openSince = open ? startTime(profile) : QString();
     QByteArray prefs = m_prefsText;
     for (const auto &x : list) {
@@ -423,7 +439,7 @@ QString Store::override_(const QList<QPair<Line, Setting>> &list, int *done) {
         if (s.write == "show") continue;
         QJsonObject o = m_state.value(s.name).toObject();
         if (!ours(s.name)) o["old"] = m_prefs.value(s.name);
-        o["value"] = s.value, o["write"] = s.write, o["line"] = x.first.id;
+        o["value"] = s.value, o["write"] = s.write, o["line"] = x.first.id, o["new"] = true;
         m_state[s.name] = o;
         if (s.write == "once" && !open) m_block.remove(s.name), setPref(&prefs, s.name, s.value);
         else m_block[s.name] = s.value;                          // the browser never writes user.js, so this is safe while it is open
@@ -465,6 +481,7 @@ QString Store::revert(const QStringList &names, int *done, QStringList *kept) {
     ProfileLock lock(profile.path);
     if (!lock.held) return "Close the browser first.";
     read();
+    started();
     QByteArray prefs = m_prefsText;
     Prefs defaults;
     for (const Line &l : m_lines) for (const Setting &s : l.settings) defaults[s.name] = defaultOf(s);
