@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.8 (2026-12-26)
+
+- Added: Override also restores settings that are no longer selected
+- Changed: any number of changes, including Revert, while Firefox is open; a restart is offered, not required
+- Changed: "Select all" asks before it includes "Right-click menus of websites", because the override covers the menus of websites
+- Fixed: overrides had no effect when an existing line in `user.js` set another value
+
 ## 0.3.7 (2026-12-26)
 
 - Added: mobile-friendly layout, portrait and landscape

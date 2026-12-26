@@ -13,8 +13,10 @@ By default, Firefox sends usage data to Mozilla and shows ads on its start page.
 ## Usage
 
 1. **Review:** recommended settings are preselected. Selecting an entry displays its description.
-2. **Override:** writes the selected settings to `user.js` and `prefs.js` of the Firefox profile. They take effect after a restart of Firefox.
-3. **Revert:** restores the previous values.
+2. **Override:** applies the selection. Selected settings are written to `user.js` and `prefs.js` of the Firefox profile; settings that are no longer selected get their previous values back.
+3. **Revert:** restores the previous values of all selected settings.
+
+Changes can be made while Firefox is open, any number of times. They take effect after a restart of Firefox.
 
 **Search:** fuzzy search by name and description, for example "crash report". Typing errors are tolerated.
 

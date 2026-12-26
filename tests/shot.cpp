@@ -17,9 +17,11 @@ int main(int argc, char **argv) {
     say("start"), shot("1-start");
     if (argc > 2 && QString(argv[2]) == "restart") {    // a real browser is open with this profile: "Restart now"
         const qint64 old = findProfiles().first().pid();
-        QTimer::singleShot(300, &app, [&] { if (auto *q = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) for (auto *b : q->buttons()) if (b->text().remove('&') == "Restart now") { b->click(); return; } });
+        auto *info = w.findChild<QLabel *>("info");
         button("Override")->click();
-        QTextStream(stdout) << "asked to close it: " << (button("Cancel") && !QFile::exists(findProfiles().first().path + "/user.js") ? "PASS" : "BAD") << " | " << w.findChild<QLabel *>("info")->text() << '\n';
+        const bool written = QFile::exists(findProfiles().first().path + "/user.js"), offered = info->text().contains("href='restart'");
+        emit info->linkActivated("restart");
+        QTextStream(stdout) << "asked to close it: " << (written && offered && info->text().contains("Ctrl+Q") ? "PASS" : "BAD") << " | " << info->text() << '\n';
         shot("1-close");
         QProcess::execute("python3", {"tests/quit.py", "2828"});      // what Ctrl+Q does
         for (QElapsedTimer t = [] { QElapsedTimer x; x.start(); return x; }(); t.elapsed() < 40000 && (findProfiles().first().pid() == old || !findProfiles().first().pid());) app.processEvents(QEventLoop::AllEvents, 200);
@@ -158,25 +160,28 @@ int main(int argc, char **argv) {
         if (!names.contains("Report a bug")) ++bad, QTextStream(stdout) << "BAD menu\n";
         if (!text.contains("Ghost_Prefs/issues/new") || !text.contains(QRegularExpression("with 5\\d{3} settings"))) ++bad, QTextStream(stdout) << "BAD about: " << text << '\n';
     }
-    const auto answer = [&](const QString &choice) {  // the question that appears when the browser is open
-        QTimer::singleShot(300, &app, [&, choice] {
-            auto *q = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
-            if (!q) { ++bad; return; }
-            q->grab().save(d + "/1-question.png");
-            for (auto *b : q->buttons()) if (b->text().remove('&') == choice) { b->click(); return; }
-            ++bad, q->reject();
-        });
-    };
     {                                                 // browser open (its lock is held by another process): Override works at once, for the next start
         const QString dir = findProfiles().first().path;
         QProcess hold;
         hold.start("python3", {"-c", "import fcntl,sys,time; f=open(sys.argv[1],'w'); fcntl.lockf(f,fcntl.LOCK_EX); print('held',flush=True); time.sleep(60)", dir + "/.parentlock"});
         hold.waitForReadyRead(5000);
-        answer("At the next restart"), button("Override")->click(), app.processEvents();
-        bad += !QFile::exists(dir + "/user.js") || !w.findChild<QLabel *>("info")->text().contains("restart");
-        say("override while open"), shot("1-open");
+        auto *info = w.findChild<QLabel *>("info");
+        const auto wrong = [&](bool x, const char *what) { if (x) ++bad, QTextStream(stdout) << "BAD browser open: " << what << " | " << info->text() << '\n'; };
+        const auto user = [&] { QFile f(dir + "/user.js"); return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString(); };
+        const auto item = [&](const QString &id) -> QTreeWidgetItem * { for (int k = 0; k < tree->topLevelItemCount(); ++k) if (tree->topLevelItem(k)->data(0, Qt::UserRole).toString() == id) return tree->topLevelItem(k); return nullptr; };
+        const auto press = [&](const char *b) { button(b)->click(), app.processEvents(); };
+        press("Override"), say("override while open"), shot("1-open");
+        wrong(user().isEmpty() || !info->text().contains("restart", Qt::CaseInsensitive) || QApplication::activeModalWidget(), "override is written at once");
+        wrong(!tree->isEnabled() || !item("studies"), "the list stays usable");
+        const QString all = user();
+        item("studies")->setCheckState(0, Qt::Unchecked), app.processEvents();
+        wrong(!button("Override")->isEnabled() || !info->text().contains("restore"), "no longer selected: Override restores it"), shot("1-leaving");
+        press("Override"), say("one no longer selected"), wrong(user() == all || user().isEmpty() || item("studies")->checkState(0) != Qt::Unchecked, "restored while the browser is open");
+        item("studies")->setCheckState(0, Qt::Checked), app.processEvents(), press("Override"), wrong(user() != all, "and applied again, still without a restart");
+        press("Revert"), say("revert while open"), wrong(!user().isEmpty() || !tree->isEnabled(), "all of this session taken back");
         hold.kill(), hold.waitForFinished();
-        button("Revert")->click(), say("closed, revert"), bad += QFile::exists(dir + "/user.js");
+        press("Select recommended"), press("Override"), wrong(!QFile::exists(dir + "/user.js"), "closed: override");
+        press("Revert"), say("closed, revert"), wrong(QFile::exists(dir + "/user.js"), "closed: revert");
         button("Select recommended")->click();
     }
     {                                                 // small screens: the list gets most of the room, a tap opens the description, check box and arrow do only their own thing

@@ -19,7 +19,7 @@ struct Profile {
     QString label() const;
 };
 
-enum class St { Open, Applied, Next, Already, Yours, Changed, Locked, Missing };
+enum class St { Open, Applied, Next, Back, Already, Yours, Changed, Locked, Missing };      // Back: reverted while the browser is open, for its next start
 
 using Prefs = QMap<QString, QString>;          // name -> value as written in a file, in one normal form
 QString normal(const QString &raw);
@@ -40,11 +40,12 @@ public:
     bool needs(const Setting &s, bool again) const;      // is there something to write? again: chosen anew although it was changed later
     bool untouchable(const Setting &s) const;  // a service in use that is never changed, also not by hand
     QString reason(const Line &l, const Setting &s) const;   // why it is left out, empty = nothing against it
-    bool ours(const QString &name) const { return m_state.contains(name); }
+    bool ours(const QString &name) const { return m_state.contains(name) && !undoing(name); }
+    bool undoing(const QString &name) const { return m_state.value(name).toObject()["undo"].toBool(); }
     QString override_(const QList<QPair<Line, Setting>> &list, int *done);      // browser open: everything into user.js, used at its next start
     void settle();                             // later, when it is closed: "once" settings move from user.js to prefs.js
     QString keepTabs();                        // the browser opens the present tabs again, once
-    QString revert(const QStringList &names, int *done, QStringList *kept);
+    QString revert(const QStringList &names, int *done, QStringList *kept);      // browser open: the old values go into user.js for its next start
     QByteArray probe() const;                  // lines for the hidden check: only our settings, nothing personal
     void setKnown(const QMap<QString, Known> &k, const Prefs &effective) { m_known = k; m_effective = effective; }
     const QMap<QString, Known> &known() const { return m_known; }

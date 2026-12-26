@@ -174,6 +174,7 @@ Window::Window() {
     m_middle->addWidget(m_outer, 1);
     m_info = new QLabel;
     m_info->setObjectName("info");
+    connect(m_info, &QLabel::linkActivated, this, [this](const QString &x) { restart(x == "restart"); });
     m_info->setWordWrap(true);
     m_info->setContentsMargins(8, 4, 8, 4);
     m_check = new QPushButton("Check");
@@ -258,8 +259,8 @@ Window::Window() {
     connect(new QShortcut(Qt::Key_Escape, m_search, nullptr, nullptr, Qt::WidgetShortcut), &QShortcut::activated, m_search, &QLineEdit::clear);
     connect(m_tree, &QTreeWidget::currentItemChanged, this, &Window::details);
     connect(m_tree, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem *i, int c) { if (c == 0) ticked(i); });
-    connect(m_apply, &QPushButton::clicked, this, [this] { press(1); });
-    connect(m_revert, &QPushButton::clicked, this, [this] { press(2); });
+    connect(m_apply, &QPushButton::clicked, this, [this] { apply(); });
+    connect(m_revert, &QPushButton::clicked, this, [this] { revert(); });
     connect(m_check, &QPushButton::clicked, this, &Window::check);
     connect(&m_timer, &QTimer::timeout, this, &Window::buttons);      // is the browser open? only while this window is
     m_timer.start(2000);
@@ -296,7 +297,7 @@ void Window::profiles() {                        // state of each profile, and w
     m_copy->setEnabled(ok && !open && !m_profiles[m_at].copy);
     m_delete->setEnabled(ok && !open && m_profiles[m_at].copy);
     m_folder->setEnabled(m_at >= 0);
-    m_list->setEnabled(m_busy.isEmpty() && !m_scan && !m_waiting);
+    m_list->setEnabled(m_busy.isEmpty() && !m_scan && !m_restart);
     m_head->setText(m_at < 0 ? "No browser profile found" : m_profiles[m_at].label() + (m_profiles[m_at].running() ? " · open now" : ""));
 }
 
@@ -390,6 +391,7 @@ void Window::load() {
     m_said.clear();
     m_ticks.clear();
     m_forced.clear();
+    m_restart = false;
     if (m_at < 0 || m_lines.isEmpty()) {
         m_store.reset();
         m_text->setText(m_lines.isEmpty() ? "The list of settings was not found." : "No browser profile found. Start the browser once, then reopen this app.");
@@ -614,7 +616,7 @@ void Window::details() {
 
 void Window::untickRival(const QString &id) {     // two lines that contradict each other: the one chosen last counts
     const QString other = id == "strict" ? "private-protection" : id == "private-protection" ? "strict" : QString();
-    if (!other.isEmpty()) for (const Line &l : m_lines) if (l.id == other) for (const Setting &s : l.settings) if (!m_store->ours(s.name)) m_ticks.remove(s.name), m_forced.remove(s.name);
+    if (!other.isEmpty()) for (const Line &l : m_lines) if (l.id == other) for (const Setting &s : l.settings) m_ticks.remove(s.name), m_forced.remove(s.name);
 }
 
 void Window::ticked(QTreeWidgetItem *i) {
@@ -672,17 +674,20 @@ void Window::select(int what) {                  // in the list shown (topic, se
 QString Window::stateText(const Line &l, const QList<Setting> &list) const {
     if (l.shown()) return std::all_of(list.begin(), list.end(), [this](const Setting &s) { return m_store->state(s) == St::Already; }) ? "On" : "Changed";
     const QString now = l.effect == "off" ? "On" : l.effect == "on" ? "Off" : "Default", then = l.effect == "off" ? "Off" : l.effect == "on" ? "On" : "Applied";
-    int good = 0, changed = 0, will = 0, open = 0;
+    int good = 0, changed = 0, will = 0, open = 0, off = 0, back = 0;
     QString why;
     for (const Setting &s : list) {
         const St x = m_store->state(s);
-        if (x == St::Applied || x == St::Next || x == St::Already) ++good;
+        if (m_store->ours(s.name) && !m_ticks.contains(s.name)) ++off;             // applied, no longer selected
+        else if (x == St::Applied || x == St::Next || x == St::Already) ++good;
         else if (x == St::Changed) ++changed;
-        else if (can(l, s)) ++open, will += m_ticks.contains(s.name);
+        else if (can(l, s)) ++open, will += m_ticks.contains(s.name), back += x == St::Back;
         else if (why.isEmpty()) why = x == St::Yours ? "Set manually" : x == St::Missing ? "Not available" : x == St::Locked ? "Fixed" : "In use";
     }
+    if (off) return (good ? "Partly " + now.toLower() : then) + " \u2192 " + now.toLower();
     if (will) return (good ? "Partly " + now.toLower() : now) + " \u2192 " + then.toLower();
     if (changed) return "Changed later";
+    if (back) return now + " after restart";
     if (open) return good ? "Partly " + now.toLower() : now;
     return why.isEmpty() ? then : why;
 }
@@ -694,18 +699,15 @@ void Window::buttons() {
     if (ready) for (const Line &l : m_lines) for (const Setting &s : l.settings) ours += m_ticks.contains(s.name) && m_store->ours(s.name);
     int n = 0;
     if (ready) for (const auto &x : chosen()) n += m_store->needs(x.second, m_forced.contains(x.second.name));
-    if (ready && !open && !m_waiting) m_store->settle();
-    if (m_waiting && ready && !open && (m_pid <= 0 || ::kill(pid_t(m_pid), 0) != 0)) {      // closed, and the process has ended
-        m_timer.start(2000);
-        return finish(m_waiting);
-    }
-    m_apply->setText(m_waiting == 1 ? "Cancel" : "Override");
-    m_revert->setText(m_waiting == 2 ? "Cancel" : "Revert");
-    m_apply->setEnabled(ready && (m_waiting ? m_waiting == 1 : n > 0));
-    m_revert->setEnabled(ready && (m_waiting ? m_waiting == 2 : ours > 0));
-    m_check->setEnabled(ready && !m_waiting);
+    if (ready && !open && !m_restart) m_store->settle();
+    if (m_restart && open && m_store->profile.pid() != m_pid) m_restart = false;                       // started again by hand
+    if (m_restart && ready && !open && (m_pid <= 0 || ::kill(pid_t(m_pid), 0) != 0)) return finish();      // closed, and the process has ended
+    const int back = ready ? int(leaving().size()) : 0;
+    m_apply->setEnabled(ready && n + back > 0);
+    m_revert->setEnabled(ready && ours > 0);
+    m_check->setEnabled(ready && !m_restart);
     if (m_small) m_revert->setVisible(m_page == List && topic() != "*new" && m_revert->isEnabled());
-    m_tree->setEnabled(!m_scan && m_busy.isEmpty() && !m_waiting);
+    m_tree->setEnabled(!m_scan && m_busy.isEmpty());
     if (!m_store) return m_info->clear();
 
     const QSignalBlocker b(m_tree);
@@ -742,66 +744,86 @@ void Window::buttons() {
         m_topics->item(k)->setText(QString("%1  %2/%3").arg(t.isEmpty() ? "All topics" : t).arg(on).arg(all));
     }
     if (!m_busy.isEmpty()) return m_info->setText(m_busy);
-    if (m_waiting && m_restart) return m_info->setText("<b>Close " + m_store->profile.browser + " with Ctrl+Q.</b> " + (m_waiting == 1 ? "The settings are then applied" : "The old settings are then restored") + ", and " + m_store->profile.browser + " reopens with its tabs.");      // only the browser itself can close without losing anything
-    if (m_waiting) return m_info->setText("<b>Close " + m_store->profile.browser + ".</b> " + (m_waiting == 1 ? QString("%1 settings are then applied.").arg(n) : QString("%1 old settings are then restored.").arg(ours)));
+    if (m_restart) return m_info->setText("<b>Close " + m_store->profile.browser + " with Ctrl+Q.</b> It reopens with its tabs, and all changes made until then take effect. <a href='cancel'>Cancel</a>");      // only the browser itself can close without losing anything
     if (m_scan) return m_info->setText("Checking " + m_store->profile.browser + " ...");
     int waiting = 0;
-    for (const Line &l : m_lines) for (const Setting &s : l.settings) waiting += m_store->state(s) == St::Next;
-    m_info->setText((!m_said.isEmpty() ? m_said : n ? QString(n == 1 ? "Override will change %1 setting." : "Override will change %1 settings.").arg(n) : waiting ? QString(open ? (waiting == 1 ? "%1 setting is waiting for the next start. <b>Restart %2 for it to take effect.</b>" : "%1 settings are waiting for the next start. <b>Restart %2 for them to take effect.</b>") : waiting == 1 ? "%1 setting is applied to this profile. It takes effect when %2 is started with it." : "%1 settings are applied to this profile. They take effect when %2 is started with it.").arg(waiting).arg(m_store->profile.browser) : "No changes pending.") );
+    for (const Line &l : m_lines) for (const Setting &s : l.settings) { const St x = m_store->state(s); waiting += x == St::Next || x == St::Back; }
+    const auto count = [](int k, const char *one, const char *many) { return QString(k == 1 ? one : many).arg(k); };
+    const QString name = m_store->profile.browser;
+    QString t = !m_said.isEmpty() ? m_said
+        : n && back ? QString("Override will apply %1 and restore %2.").arg(count(n, "%1 setting", "%1 settings"), count(back, "%1 setting", "%1 settings"))
+        : n ? count(n, "Override will change %1 setting.", "Override will change %1 settings.")
+        : back ? count(back, "Override will restore %1 setting.", "Override will restore %1 settings.")
+        : waiting ? (open ? count(waiting, "%1 setting is waiting for the next start.", "%1 settings are waiting for the next start.") : count(waiting, "%1 setting takes effect", "%1 settings take effect") + " when " + name + " is started with this profile.")
+        : QString();
+    if (t.isEmpty()) t = ours ? "All selected settings are applied." : "Select settings to override.";
+    if (waiting && open) t += canRestart() ? " <a href='restart'>Restart " + name + "</a>" : m_said.isEmpty() ? " Restart " + name + " for all changes to take effect." : QString();
+    m_info->setText(t);
 }
 
-void Window::press(int what) {                   // the browser keeps its settings in memory while it is open and writes them back when it closes
-    if (m_waiting) { m_waiting = 0, m_restart = false, m_said.clear(), m_timer.start(2000); return buttons(); }       // pressed again: cancelled
+bool Window::canRestart() const {                // is it the program this profile belongs to, so that it can be started again?
     const Profile &p = m_store->profile;
     const qint64 pid = p.pid();
-    if (!pid) return what == 1 ? apply() : revert();
-    QMessageBox q(QMessageBox::Question, what == 1 ? "Override" : "Revert", p.browser + " is open.", QMessageBox::NoButton, this);
-    q.setInformativeText("Changes take effect when it is restarted.");
-    const bool own = pid > 0 && !p.exe.isEmpty() && QFileInfo(QString("/proc/%1/exe").arg(pid)).symLinkTarget().startsWith(QFileInfo(p.dir).canonicalFilePath());
-    QPushButton *now = own ? q.addButton("Restart now", QMessageBox::AcceptRole) : nullptr;
-    QPushButton *later = q.addButton(what == 1 ? "At the next restart" : "When it is closed", QMessageBox::ActionRole);
-    q.addButton(QMessageBox::Cancel);
-    q.exec();
+    return pid > 0 && !p.exe.isEmpty() && QFileInfo(QString("/proc/%1/exe").arg(pid)).symLinkTarget().startsWith(QFileInfo(p.dir).canonicalFilePath());
+}
+
+void Window::restart(bool on) {                  // the browser keeps its settings in memory while it is open: it is closed by hand, then opened again here
+    m_restart = on && canRestart();
+    m_pid = m_restart ? m_store->profile.pid() : 0;
     m_said.clear();
-    if (now && q.clickedButton() == now) {
-        m_waiting = what, m_restart = true;
-    } else if (q.clickedButton() == later) {
-        if (what == 1) return apply();
-        m_waiting = what;
-    }
-    m_pid = pid;
-    m_timer.start(m_waiting ? 300 : 2000);
+    m_timer.start(m_restart ? 300 : 2000);
     buttons();
 }
 
-void Window::finish(int what) {
-    const bool again = m_restart;
-    m_waiting = 0, m_restart = false;
-    what == 1 ? apply() : revert();
-    if (!again) return;
-    const Profile p = m_store->profile;
+void Window::finish() {
+    m_restart = false;
+    m_timer.start(2000);
+    m_store->settle();
     m_store->keepTabs();
-    const QString said = m_said.section(QRegularExpression(" (They take|It takes) effect"), 0, 0);
-    say(said + (launch(p.exe, p.standard ? QStringList() : QStringList{"--no-remote", "--profile", p.path}) ? " " + p.browser + " is restarting." : " Start " + p.browser + "."));
+    const Profile p = m_store->profile;
+    show_();
+    say(launch(p.exe, p.standard ? QStringList() : QStringList{"--no-remote", "--profile", p.path}) ? p.browser + " is restarting with all changes." : "Start " + p.browser + ".");
 }
 
-void Window::apply() {
+QStringList Window::leaving() const {            // applied, but no longer selected
+    QStringList o;
+    for (const Line &l : m_lines) for (const Setting &s : l.settings) if (m_store->ours(s.name) && !m_ticks.contains(s.name)) o << s.name;
+    return o;
+}
+
+void Window::apply() {                           // afterwards the profile is as selected: new ones written, those no longer selected restored
     int n = 0;
     QList<QPair<Line, Setting>> list;
     for (const auto &x : chosen()) if (m_store->needs(x.second, m_forced.contains(x.second.name))) list << x;
-    const QString e = m_store->override_(list, &n);
+    const QStringList back = leaving();
+    const QString e = list.isEmpty() ? QString() : m_store->override_(list, &n);
     m_forced.clear();
+    if (!e.isEmpty()) { show_(); return say(e.toHtmlEscaped()); }
+    if (!back.isEmpty()) return restore(back, n);
     show_();
-    say(e.isEmpty() ? QString(n == 1 ? "%1 setting applied. It takes effect when %2 is %3." : "%1 settings applied. They take effect when %2 is %3.").arg(n).arg(m_store->profile.browser, m_store->profile.running() ? "restarted" : "started") : e.toHtmlEscaped());
+    say(done(n, 0));
 }
 
-void Window::revert() {
-    QStringList names, kept;
+void Window::revert() {                          // those selected
+    QStringList names;
     for (const Line &l : m_lines) for (const Setting &s : l.settings) if (m_ticks.contains(s.name) && m_store->ours(s.name)) names << s.name;
+    restore(names, 0);
+}
+
+void Window::restore(const QStringList &names, int applied) {
+    QStringList kept;
     int n = 0;
     const QString e = m_store->revert(names, &n, &kept);
+    if (e.isEmpty()) for (const QString &x : names) m_ticks.remove(x);         // or the next Override would apply them again
     show_();
-    say(!e.isEmpty() ? e.toHtmlEscaped() : QString(n == 1 ? "%1 old setting restored." : "%1 old settings restored.").arg(n) + (kept.isEmpty() ? "" : " Not restored, because changed later: " + kept.join(", ").toHtmlEscaped()));
+    say(!e.isEmpty() ? e.toHtmlEscaped() : done(applied, n - int(kept.size())) + (kept.isEmpty() ? "" : " Not restored, because changed later: " + kept.join(", ").toHtmlEscaped() + "."));
+}
+
+QString Window::done(int applied, int restored) const {
+    const auto part = [](int k, const char *what) { return QString(k == 1 ? "%1 setting %2" : "%1 settings %2").arg(k).arg(what); };
+    const bool one = applied + restored == 1;
+    return (applied && restored ? part(applied, "applied") + ", " + QString::number(restored) + " restored" : restored || !applied ? part(restored, "restored") : part(applied, "applied")) + "."
+         + (applied + restored ? QString(one ? " It takes effect when %1 is %2." : " They take effect when %1 is %2.").arg(m_store->profile.browser, m_store->profile.running() ? "restarted" : "started") : QString());
 }
 
 void Window::check() {

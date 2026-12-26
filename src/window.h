@@ -145,7 +145,11 @@ private:
     QString stateText(const Line &l, const QList<Setting> &list) const;
     void apply();
     void revert();
-    void press(int what);
+    void restore(const QStringList &names, int applied);
+    QStringList leaving() const;
+    QString done(int applied, int restored) const;
+    bool canRestart() const;
+    void restart(bool on);
     void check();
     void checked(const QString &error);
     void about();
@@ -168,10 +172,9 @@ private:
     std::unique_ptr<Scan> m_scan;
     QSet<QString> m_ticks, m_forced;           // names of settings; forced: ticked by hand although it is in use or set by the user
     QString m_said;
-    int m_waiting = 0;                         // 1 override, 2 revert: done as soon as the browser is closed
-    bool m_restart = false;                    // and then it is opened again
+    bool m_restart = false;                    // opened again as soon as it is closed
     qint64 m_pid = 0;                          // the browser we wait for
-    void finish(int what);
+    void finish();
     QString m_busy;
     int m_at = -1;
     QToolButton *m_head;

@@ -11,6 +11,7 @@ static const char *word(St s) {
     case St::Open: return "default";
     case St::Applied: return "applied";
     case St::Next: return "next start";
+    case St::Back: return "reverted, next start";
     case St::Already: return "already set";
     case St::Yours: return "set manually";
     case St::Changed: return "changed since";
@@ -92,7 +93,7 @@ static int commandLine(QCoreApplication &app) {
         for (const Line &l : lines) for (const Setting &s : l.settings) if (ask.isEmpty() || ask.contains(l.id)) names << s.name;
         int n = 0;
         if (const QString e = store.revert(names, &n, &kept); !e.isEmpty()) return fail(e);
-        out << n << " settings restored\n";
+        out << n << " settings restored" << (prof.running() ? ", in effect after the next start of the browser (it is open now)" : "") << '\n';
         for (const QString &k : kept) out << "not restored, changed since: " << k << '\n';
         return 0;
     }

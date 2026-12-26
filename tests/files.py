@@ -69,7 +69,7 @@ o = p.run('--profiles'); ok('copy is in the list', 'Copy of default' in o and o.
 o = p.run('--delete-copy'); ok('the original cannot be deleted', p.code == 1 and os.path.exists(p.d + '/prefs.js'), o); o = p.run('--delete-copy', '--profile', c); ok('copy deleted, into the trash', p.code == 0 and not os.path.exists(c) and p.both() == before, o); p.end()
 p = P(OWN, '// mine\n'); before = p.both(); f = open(p.d + '/.parentlock', 'w'); fcntl.lockf(f, fcntl.LOCK_EX); o = p.run('--override')
 ok('browser open: written into user.js only, prefs.js untouched', p.code == 0 and p.read('prefs.js') == before[0] and 'firefoxRelay.feature", "disabled"' in p.read('user.js') and 'it is open now' in o, o)
-ok('and shown as open, waiting for the next start', 'open' in p.run('--profiles') and p.state()['datareporting.usage.uploadEnabled'] == 'next start'); o = p.run('--revert'); ok('revert while open: refused', p.code == 1 and 'Close the browser' in o, o)
+ok('and shown as open, waiting for the next start', 'open' in p.run('--profiles') and p.state()['datareporting.usage.uploadEnabled'] == 'next start'); o = p.run('--revert'); ok('revert while open, in the same session: both files as before', p.code == 0 and p.both() == before, (o, p.both())); p.run('--override')
 f.close(); x = os.stat(p.d + '/prefs.js'); os.utime(p.d + '/prefs.js', (x.st_atime, x.st_mtime + 3)); st = p.state(); ok('closed without a new start (it writes prefs.js when closing): "once" settings moved to prefs.js', 'firefoxRelay' not in p.read('user.js') and 'firefoxRelay.feature", "disabled"' in p.read('prefs.js') and st['signon.firefoxRelay.feature'] == 'next start', st['signon.firefoxRelay.feature'])
 p.run('--revert'); ok('and revert: both files as before, byte for byte', p.both() == before, p.both()); p.end()
 p = P(); f = open(p.d + '/.parentlock', 'w'); fcntl.lockf(f, fcntl.LOCK_EX); p.run('--override', 'ai', 'telemetry'); f.close(); p.start(); st = p.state(); ok('open, then restarted: applied, "once" settings no longer in user.js', st['browser.ai.control.default'] == 'applied' and st['datareporting.usage.uploadEnabled'] == 'applied' and 'ai.control' not in p.read('user.js') and 'usage.uploadEnabled' in p.read('user.js'), (st['browser.ai.control.default'], p.read('user.js')))
@@ -95,4 +95,28 @@ c = open(p.d + '/compatibility.ini').read(); v, b = re.search(r'LastVersion=([^_
 open('%s/scan-%s.tsv' % (d, re.sub('[^A-Za-z0-9.-]', '_', 'Firefox-%s-%s' % (v, b))), 'w').write('\n'.join('\t'.join(x) for x in [('webgl.new-thing', 'bool', 'true', ''), ('new.telemetry.enabled', 'bool', 'true', ''), ('new.tracking.protect', 'bool', 'false', ''), ('webgl.out-of-process', 'bool', 'true', '')]) + '\n')
 o = p.run('--new'); ok('new settings: a value only where the private side is known', 'webgl.new-thing\ttrue -> ?' in o and 'new.telemetry.enabled\ttrue -> false' in o and 'new.tracking.protect\tfalse -> true' in o, o)
 ok('reviewed settings of other versions are not shown as new', 'out-of-process' not in o, o); p.end()
+# revert while the browser is open: prefs.js is left alone, user.js sets the old value at the next start, afterwards nothing is left of it
+def held(p): f = open(p.d + '/.parentlock', 'r+'); fcntl.lockf(f, fcntl.LOCK_EX); return f
+for how in ('started again', 'only closed'):
+    own = 'user_pref("beacon.enabled", true);\n' if how == 'only closed' else ''
+    p = P('user_pref("browser.startup.page", 3);\nuser_pref("dom.push.connection.enabled", false);\n', '// mine\n'); p.run('--override', 'telemetry', 'beacon', 'country', 'start-page'); p.start(); applied = p.both(); f = held(p)
+    o = p.run('--revert', 'beacon', 'country'); st = p.state(); names = [l[6] for l in L if l[0] in ('beacon', 'country')]
+    ok('revert while open (%s): written for the next start' % how, p.code == 0 and p.read('prefs.js') == applied[0] and 'user_pref("beacon.enabled", true);' in p.read('user.js') and {st[n] for n in names} == {'reverted, next start'}, (o, [st[n] for n in names], p.read('user.js')))
+    ok('the others stay applied', st['browser.newtabpage.activity-stream.feeds.telemetry'] == 'applied')
+    o = p.run('--override', 'webgl'); o2 = p.run('--revert', 'start-page'); st = p.state(); ok('more changes without a restart', st['webgl.disabled'] == 'next start' and st['beacon.enabled'] == 'reverted, next start' and o2.startswith(tuple('123456789')), (o, o2))
+    p.run('--override', 'beacon'); st = p.state(); ok('reverted and applied again without a restart: still in effect', st['beacon.enabled'] == 'applied' and '"beacon.enabled", true' not in p.read('user.js'), st['beacon.enabled'])
+    p.run('--revert', 'beacon'); f.close()
+    if how == 'started again': p.start()
+    st = p.state(); u, r = p.read('user.js'), p.read('prefs.js')
+    ok('%s: default again, no trace' % how, st['beacon.enabled'] == 'default' and 'beacon' not in u + r and {st[n] for n in names} == {'default'} and 'startup.page", 3' in r and u.startswith('// mine'), ([st[n] for n in names], [x for x in (u + r).splitlines() if 'beacon' in x]))
+    ok('%s: the new one is there' % how, 'webgl.disabled", true' in u + r and st['webgl.disabled'] in ('applied', 'next start'), st['webgl.disabled'])
+    p.run('--revert'); p.start(); ok('%s: everything reverted' % how, p.read('user.js') == '// mine\n' and not [x for x in p.read('prefs.js').splitlines() if 'user_pref' in x and 'startup.page' not in x and 'dom.push' not in x], p.both()); p.end()
+p = P('user_pref("permissions.default.geo", 1);\n'); p.run('--override', '--force', 'permissions.default.geo'); p.start(); f = held(p); p.run('--revert'); ok('own old value is set at the next start', 'user_pref("permissions.default.geo", 1);' in p.read('user.js'), p.read('user.js')); f.close(); p.start(); p.run('--status'); ok('and it is back', 'geo", 1' in p.read('prefs.js') and p.read('user.js') is None, p.both()); p.end()
+n = 'browser.pagethumbnails.capturing_disabled'; k = [l[0] for l in L if l[6] == n][0]
+p = P(); p.run('--override', k); p.start(); f = held(p); p.run('--revert', k); st = p.state(); ok('setting without a default: waits for the browser to be closed', st[n] == 'reverted, next start' and n not in (p.read('user.js') or ''), st[n]); f.close(); st = p.state(); ok('then it is gone', n not in str(p.both()) and st[n] == 'default', (st[n], p.both())); p.end()
+p = P(); p.run('--override', 'beacon'); p.start(); p.start(beacon__enabled='true'); f = held(p); o = p.run('--revert', 'beacon'); f.close(); p.start(); st = p.state(); ok('changed by hand later: stays as it is', 'beacon' not in str(p.both()) and st['beacon.enabled'] == 'default', (o, p.both())); p.end()
+own = 'user_pref("browser.download.useDownloadDir", true);\n'
+p = P('', own); before = p.both(); p.run('--override', 'ask-downloads'); p.start(); p.start(); st = p.state()
+ok('a line of the own user.js says otherwise: ours holds at every start, the own line stays', st['browser.download.useDownloadDir'] == 'applied' and 'useDownloadDir", false' in p.read('prefs.js') and p.read('user.js').startswith(own), p.both())
+p.run('--revert'); ok('and revert leaves the own line only', p.read('user.js') == own and 'useDownloadDir' not in p.read('prefs.js'), p.both()); p.end()
 print('RESULT', 'PASS' if not bad else '%d BAD' % bad); sys.exit(bool(bad))

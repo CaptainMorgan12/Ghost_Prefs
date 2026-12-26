@@ -291,6 +291,7 @@ St Store::state(const Setting &s) const {
     if (!m_known.isEmpty() && !m_known.contains(s.name) && !s.def.isEmpty()) return St::Missing;
     const QString cur = m_prefs.value(s.name), def = defaultOf(s), eff = cur.isEmpty() ? def : cur;
     if (m_known.value(s.name).locked) return def == s.value ? St::Already : St::Locked;
+    if (undoing(s.name) && (m_waiting || !m_block.contains(s.name))) return St::Back;
     if (ours(s.name)) {
         const QJsonObject o = m_state.value(s.name).toObject();
         if (m_waiting && (o.contains("new") ? o["new"].toBool() : eff != s.value)) return St::Next;      // only what was written since the last start
@@ -438,10 +439,13 @@ QString Store::override_(const QList<QPair<Line, Setting>> &list, int *done) {
         const Setting &s = x.second;
         if (s.write == "show") continue;
         QJsonObject o = m_state.value(s.name).toObject();
-        if (!ours(s.name)) o["old"] = m_prefs.value(s.name);
-        o["value"] = s.value, o["write"] = s.write, o["line"] = x.first.id, o["new"] = true;
+        if (!m_state.contains(s.name)) o["old"] = m_prefs.value(s.name), o["first"] = m_openSince;      // first: written in this session of the browser, not in effect in it
+        const bool same = undoing(s.name) && o["value"].toString() == s.value;      // reverted a moment ago, still in effect
+        o.remove("undo");
+        const QString write = m_own.contains(s.name) && m_own[s.name] != s.value ? QString("fixed") : s.write;      // a line of the user's own in user.js would win at every start: ours goes below it
+        o["value"] = s.value, o["write"] = write, o["line"] = x.first.id, o["new"] = !same;
         m_state[s.name] = o;
-        if (s.write == "once" && !open) m_block.remove(s.name), setPref(&prefs, s.name, s.value);
+        if (write == "once" && !open) m_block.remove(s.name), setPref(&prefs, s.name, s.value);
         else m_block[s.name] = s.value;                          // the browser never writes user.js, so this is safe while it is open
         ++*done;
     }
@@ -450,18 +454,25 @@ QString Store::override_(const QList<QPair<Line, Setting>> &list, int *done) {
 
 void Store::settle() {
     if (profile.running()) return;
-    QStringList once;
-    for (auto i = m_block.begin(); i != m_block.end(); ++i) if (m_state.value(i.key()).toObject()["write"].toString() == "once") once << i.key();
-    if (once.isEmpty()) return;
+    const auto undo = [this] { QStringList l; for (const QString &k : m_state.keys()) if (undoing(k)) l << k; return l; };
+    const auto once = [this] { QStringList l; for (auto i = m_block.begin(); i != m_block.end(); ++i) if (ours(i.key()) && m_state.value(i.key()).toObject()["write"].toString() == "once") l << i.key(); return l; };
+    if (once().isEmpty() && undo().isEmpty()) return;
     ProfileLock lock(profile.path);
     if (!lock.held) return;
     read();
     const bool waiting = m_waiting;
     QByteArray prefs = m_prefsText;
-    for (const QString &n : once) {
+    for (const QString &n : once()) {
         const QJsonObject o = m_state.value(n).toObject();
         if (waiting && m_prefs.value(n) == o["old"].toString()) setPref(&prefs, n, o["value"].toString());    // started since: in use already, or changed by hand
         m_block.remove(n);
+    }
+    for (const QString &n : undo()) {                        // not started since: restored here. Started since: user.js has done it
+        const QJsonObject o = m_state.value(n).toObject();
+        const QString cur = m_prefs.value(n), old = o["old"].toString();
+        if ((waiting || !m_block.contains(n)) && (cur == o["value"].toString() || (cur.isEmpty() && !old.isEmpty()))) setPref(&prefs, n, old);
+        m_block.remove(n);
+        m_state.remove(n);
     }
     m_openSince.clear();
     save(withBlock(m_userText, m_block), prefs, waiting);
@@ -478,23 +489,34 @@ QString Store::keepTabs() {
 }
 
 QString Store::revert(const QStringList &names, int *done, QStringList *kept) {
-    ProfileLock lock(profile.path);
-    if (!lock.held) return "Close the browser first.";
+    const bool open = profile.pid() != 0;
+    std::unique_ptr<ProfileLock> lock;
+    if (!open) {
+        lock = std::make_unique<ProfileLock>(profile.path);
+        if (!lock->held) return "The browser was opened in the meantime. Repeat the action.";
+    }
     read();
     started();
+    if (open) m_openSince = startTime(profile);
     QByteArray prefs = m_prefsText;
     Prefs defaults;
     for (const Line &l : m_lines) for (const Setting &s : l.settings) defaults[s.name] = defaultOf(s);
     for (const QString &n : names) {
         if (!ours(n)) continue;
-        const QJsonObject o = m_state.value(n).toObject();
+        QJsonObject o = m_state.value(n).toObject();
         const QString value = o["value"].toString(), old = o["old"].toString(), cur = m_prefs.value(n);
+        const bool changed = !cur.isEmpty() && cur != value && cur != old;      // somebody changed it since: not ours any more
         m_block.remove(n);
-        if (cur == value) setPref(&prefs, n, old);
-        else if (cur.isEmpty() && !old.isEmpty() && defaults.value(n) == value) setPref(&prefs, n, old);   // the browser does not store what equals its default
-        else if (!cur.isEmpty() && cur != old) *kept << n;           // somebody changed it since: not ours any more
-        m_state.remove(n);
         ++*done;
+        if (changed) *kept << n;
+        else if (open && o["first"].toString() != m_openSince) {      // in effect in the open browser, which keeps prefs.js in memory: user.js sets the old value at the next start
+            const QString back = old.isEmpty() ? defaults.value(n) : old;
+            if (!back.isEmpty()) m_block[n] = back;                   // without a known default: settle() does it when the browser is closed
+            o["undo"] = true, o["new"] = false;
+            m_state[n] = o;
+            continue;
+        } else if (!open && (cur == value || (cur.isEmpty() && !old.isEmpty() && defaults.value(n) == value))) setPref(&prefs, n, old);   // the browser does not store what equals its default
+        m_state.remove(n);
     }
     return save(withBlock(m_userText, m_block), prefs);
 }
