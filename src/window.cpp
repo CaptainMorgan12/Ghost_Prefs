@@ -89,7 +89,7 @@ Window::Window() {
 
     m_tree = new QTreeWidget;
     m_tree->setObjectName("settings");
-    m_tree->setHeaderLabels({"Setting", "Sends data to", "State"});
+    m_tree->setHeaderLabels({"Setting", "Exposes data to", "State"});
     m_tree->setIndentation(18);
     m_tree->setStyleSheet("QTreeView::item { min-height: 36px; }");
     m_tree->header()->setStretchLastSection(false);
@@ -475,7 +475,11 @@ void Window::details() {
     if (child) h += "<p style='margin:4px 0 0 0'>Part of: " + l->title.toHtmlEscaped() + "</p>";
     else {
         h += row("Description", l->benefit.toHtmlEscaped());
-        h += row("Sends data", (l->source.isEmpty() ? QString("Unknown.") : l->to.isEmpty() ? "No. It stays on the device." : "Yes, to: " + l->to + ".") + (l->data.isEmpty() ? "" : "<br>" + l->data.toHtmlEscaped()) + (l->source.isEmpty() ? "" : "<br><small>Source: " + l->source.toHtmlEscaped() + "</small>"));
+        const bool page = l->to == "Websites" || l->to == "Trackers" || l->to == "Call partners" || l->to == "People in the call";      // what an open page gets, not what Firefox sends by itself
+        const QString source = l->source.isEmpty() ? QString() : "<br><small>Source: " + l->source.toHtmlEscaped() + "</small>";
+        if (page) h += row("Exposed to " + l->to.toLower(), l->data.toHtmlEscaped() + source);
+        else if (!l->to.isEmpty() || l->across.isEmpty()) h += row("Sends data", l->source.isEmpty() ? QString("Unknown.") : l->to.isEmpty() ? "No." + source : "Yes, to: " + l->to.toHtmlEscaped() + ".<br>" + l->data.toHtmlEscaped() + source);
+        if (!l->across.isEmpty()) h += row("Across websites", l->across.toHtmlEscaped() + (!page && l->to.isEmpty() ? source : QString()));
         if (l->shown()) h += row("In this profile", stateText(*l, l->settings) == "On" ? "On. No action required." : "<b>Changed.</b> To restore it: Settings, Privacy &amp; Security, Enhanced Tracking Protection, Standard. For single settings: about:config, reset.");
         else if (!l->effect.isEmpty()) h += row("Override", l->effect == "off" ? "Disables this feature." : "Enables this feature.");
         if (!l->risk.isEmpty()) h += row(keep(*l), l->risk.toHtmlEscaped());

@@ -14,7 +14,7 @@ public:
         m_at.clear(), m_names.clear();
         for (int i = 0; i < lines.size(); ++i) {
             const Line &l = lines[i];
-            add(i, l.title, 10), add(i, l.topic, 5), add(i, l.to.isEmpty() ? QString() : "sends data to " + l.to, 4), add(i, l.benefit, 4), add(i, l.data, 3), add(i, l.risk, 2.5), add(i, l.source, 1);
+            add(i, l.title, 10), add(i, l.topic, 5), add(i, l.to.isEmpty() ? QString() : "sends data to " + l.to, 4), add(i, l.benefit, 4), add(i, l.data, 3), add(i, l.across, 3), add(i, l.risk, 2.5), add(i, l.source, 1);
             for (const Setting &s : l.settings) {
                 add(i, s.name, 6, s.name), add(i, s.what, 7, s.name), add(i, Db::explain(s.name), 2, s.name);
                 m_names << Name{i, s.name, s.name.toLower()};

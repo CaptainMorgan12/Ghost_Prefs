@@ -240,7 +240,7 @@ QList<Line> readLines(const QString &file) {
         if (out.isEmpty() || out.last().id != f[0]) {
             Line l;
             l.id = f[0], l.topic = f[1], l.title = f[2], l.level = f[3], l.tick = f[4] == "1", l.effect = f[5], l.benefit = f[13], l.risk = f[14];
-            l.to = f.value(15), l.data = f.value(16), l.source = f.value(17);
+            l.to = f.value(15), l.data = f.value(16), l.source = f.value(17), l.across = f.value(18);
             out << l;
         }
         out.last().settings << Setting{f[6], f[7], normal(f[8]), normal(f[10]), f[9], f[11], f[12]};

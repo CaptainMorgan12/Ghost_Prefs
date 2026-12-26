@@ -14,7 +14,7 @@ By default, Firefox sends usage data to Mozilla and shows ads on its start page.
 
 **Search:** fuzzy search by name and description, for example "crash report". Typing errors are tolerated.
 
-**Other settings:** the remaining 5,000 and more Firefox settings, with Mozilla's description where available.
+**Other settings:** the remaining 5,000+ Firefox settings, with Mozilla's description where available.
 
 **Check:** reads the settings in effect from Firefox and detects new ones after an update.
 
@@ -52,7 +52,18 @@ Some protective settings break websites or remove useful functions. They are lis
 
 ## Installation
 
-Debian, Ubuntu and similar systems:
+**Package:** available under [Releases](https://github.com/CaptainMorgan12/Ghost_Prefs/releases/latest) for Debian 12 and newer, Ubuntu 24.04 and newer, and FuriOS.
+
+| Processor | File |
+|---|---|
+| Intel and AMD | `ghost-prefs_<version>_amd64.deb` |
+| ARM, for example Linux phones | `ghost-prefs_<version>_arm64.deb` |
+
+```sh
+sudo apt install ./ghost-prefs_*.deb
+```
+
+**From source:**
 
 ```sh
 sudo apt install git build-essential cmake ninja-build file qt6-base-dev
@@ -99,6 +110,19 @@ This is an early, unofficial version without warranty. Developed with the help o
 
 ## Licence
 
-[MIT](LICENSE). `data/explain.tsv` contains texts from the source code of Firefox ([MPL 2.0](https://mozilla.org/MPL/2.0/)). Many choices are based on [arkenfox](https://github.com/arkenfox/user.js) and [Betterfox](https://github.com/yokoffing/Betterfox) (both MIT).
+[MIT](LICENSE). `data/explain.tsv` contains texts from the source code of Firefox ([MPL 2.0](https://mozilla.org/MPL/2.0/)).
 
 Firefox is a trademark of the Mozilla Foundation in the U.S. and other countries. Ghost_Prefs is not affiliated with Mozilla.
+
+## Credits
+
+The list builds on the work of these projects, in alphabetical order:
+
+- [arkenfox/user.js](https://github.com/arkenfox/user.js) (MIT)
+- [Betterfox](https://github.com/yokoffing/Betterfox) (MIT)
+- [cviorel/firefox-privacy-setup](https://github.com/cviorel/firefox-privacy-setup) (MIT)
+- [Firefox about:config snippets by Blaumaus](https://gist.github.com/Blaumaus/45475db9265ddf558661dc010e26fab2)
+- [LibreWolf settings](https://codeberg.org/librewolf/settings)
+- [Mozilla](https://support.mozilla.org), for an open browser with documented settings ([source code](https://searchfox.org))
+
+This list is not exhaustive. The descriptions were written for this project.

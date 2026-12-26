@@ -4,7 +4,7 @@
 struct Setting { QString name, type, value, def, write, inuse, what; };   // def: default the list was made with, empty = hidden setting
 struct Line {
     QString id, topic, title, level, effect, benefit, risk;
-    QString to, data, source;                  // who gets data because of this feature (empty: nobody), what, how we know
+    QString to, data, source, across;                  // who gets data because of this feature (empty: nobody), what, how we know
     bool tick = false;
     QList<Setting> settings;
     bool shown() const { return !settings.isEmpty() && settings.first().write == "show"; }      // part of the browser: only its state is shown, never written

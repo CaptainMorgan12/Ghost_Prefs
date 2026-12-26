@@ -1,0 +1,88 @@
+# Builds the packages and publishes them as a release. Started by a tag that equals the version in CMakeLists.txt, for example v0.3.4.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+jobs:
+  package:
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: debian:12 # Qt 6.4 and glibc 2.36: the packages also run on newer systems
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install the build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential cmake ninja-build file qt6-base-dev python3
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the tag with the version
+        run: |
+          version=$(sed -n 's/^project(.* VERSION \([0-9.]*\) .*/\1/p' CMakeLists.txt)
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::The tag is $GITHUB_REF_NAME, CMakeLists.txt says $version"; exit 1; }
+          grep -q "^| $version |" CHANGELOG.md || { echo "::error::CHANGELOG.md has no line for $version"; exit 1; }
+
+      - name: Build
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          cmake -B build -G Ninja
+          ninja -C build package
+
+      - name: Test
+        run: |
+          python3 tests/files.py build/ghost-prefs
+          python3 tests/search.py build/ghost-prefs | tee search.txt
+          grep -q '^search: PASS' search.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-${{ matrix.arch }}
+          path: build/ghost-prefs_*_${{ matrix.arch }}.deb
+          if-no-files-found: error
+
+  release:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # creates the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: files
+          merge-multiple: true
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          sed -n "s/^| $version | \(.*\) |\$/\1/p" CHANGELOG.md | sed 's/; /\n/g' | sed 's/^./- \U&/' > notes.md
+          test -s notes.md
+          cd files
+          ls "ghost-prefs_${version}_amd64.deb" "ghost-prefs_${version}_arm64.deb"
+          sha256sum *.deb > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Ghost_Prefs $version" --notes-file ../notes.md *.deb SHA256SUMS
