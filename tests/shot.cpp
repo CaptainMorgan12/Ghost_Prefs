@@ -179,16 +179,60 @@ int main(int argc, char **argv) {
         button("Revert")->click(), say("closed, revert"), bad += QFile::exists(dir + "/user.js");
         button("Select recommended")->click();
     }
+    {                                                 // small screens: the list gets most of the room, a tap opens the description, check box and arrow do only their own thing
+        const auto wrong = [&](bool x, const char *what) { if (x) ++bad, QTextStream(stdout) << "BAD small: " << what << '\n'; };
+        const auto wait = [&] { for (int k = 0; k < 5; ++k) app.processEvents(QEventLoop::AllEvents, 30), QThread::msleep(10); };
+        const auto tap = [&](QTreeWidgetItem *i, int x) {
+            tree->scrollToItem(i, QAbstractItemView::PositionAtCenter), wait();
+            const QPointF p(x < 0 ? tree->viewport()->width() + x : x, tree->visualItemRect(i).center().y());
+            for (auto e : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease}) { QMouseEvent m(e, p, tree->viewport()->mapToGlobal(p), Qt::LeftButton, e == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier); QApplication::sendEvent(tree->viewport(), &m); }
+            wait();
+        };
+        auto *text = w.findChild<QTextBrowser *>();
+        w.resize(413, 850), wait(), shot("13-portrait");
+        wrong(w.height() != 850 || tree->height() < 680, "portrait: room for the list");
+        QTreeWidgetItem *i = nullptr;
+        for (int k = 0; k < tree->topLevelItemCount() && !i; ++k) if (auto *x = tree->topLevelItem(k); x->childCount() > 1 && x->checkState(0) == Qt::Checked && x->data(0, Qt::CheckStateRole).isValid()) i = x;
+        if (!i) wrong(true, "no entry to try");
+        else {
+            const auto was = i->checkState(0);
+            tap(i, 20), wrong(i->checkState(0) == was || text->isVisible(), "tap on the check box");
+            tap(i, 20), wrong(i->checkState(0) != was, "second tap on the check box");
+            tap(i, -20), wrong(!i->isExpanded() || text->isVisible(), "tap on the arrow");
+            tap(i, -20), wrong(i->isExpanded(), "second tap on the arrow");
+            tap(i, 150), wrong(!text->isVisible() || tree->isVisible() || i->checkState(0) != was, "tap on the name"), shot("13-description");
+            w.resize(918, 370), wait(), shot("13-landscape"), wrong(w.height() != 370 || tree->height() < 280 || !text->isVisible() || !tree->isVisible(), "landscape: list and description");
+            w.resize(413, 850), wait(), wrong(!tree->isVisible(), "back in portrait");
+        }
+        auto *field = w.findChild<QLineEdit *>("search");
+        w.resize(1180, 720), w.activateWindow(), wait(), field->setFocus(), wait();
+        if (!field->hasFocus()) QTextStream(stdout) << "no focus in this test, active: " << w.isActiveWindow() << '\n';
+        w.resize(1180, 380), wait();
+        wrong(!field->isVisible() || !field->hasFocus() || !w.findChild<QListWidget *>()->isVisible(), "keyboard on the screen: the layout stays while the field is in use");
+        w.resize(1180, 720), tree->setFocus(), wait();
+        const auto sum = [&] { return tree->columnWidth(0) + tree->columnWidth(1) + tree->columnWidth(2); };
+        const int name = tree->columnWidth(0), wide = text->width(), by = tree->columnWidth(1) > 120 ? 70 : -40;      // the place is kept from one start to the next
+        wrong(tree->columnWidth(2) < 110, "room for the state");
+        auto *head = tree->header()->viewport();
+        QTest::mousePress(head, Qt::LeftButton, {}, {name - 1, 10}), QTest::mouseMove(head, {name - 1 + by / 2, 10}), QTest::mouseMove(head, {name - 1 + by, 10}), QTest::mouseRelease(head, Qt::LeftButton, {}, {name - 1 + by, 10}), wait();
+        wrong(tree->columnWidth(0) != name + by || sum() != tree->viewport()->width(), "columns can be moved and fill the table");
+        auto *grip = qobject_cast<QSplitter *>(text->parentWidget())->handle(1);
+        for (int k = 0; k < 2; ++k) {
+            QTest::mouseClick(grip, Qt::LeftButton), wait();
+            wrong(k ? qAbs(text->width() - wide) > 3 : qobject_cast<QSplitter *>(text->parentWidget())->sizes().value(1) != 0, k ? "description shown again" : "description folded away");
+            if (!k) shot("13-folded");
+        }
+    }
     QTextStream(stdout) << "check boxes: " << (bad ? QString("%1 BAD").arg(bad) : "PASS") << '\n';
     topics->setCurrentRow(2), tree->topLevelItem(1)->setExpanded(true), tree->setCurrentItem(tree->topLevelItem(1)->child(2)), shot("2-unfolded"), tree->topLevelItem(1)->setExpanded(false);
     topics->setCurrentRow(6), tree->setCurrentItem(tree->topLevelItem(3)), shot("2-topic");
     for (int k = 0; k < topics->count(); ++k) if (topics->item(k)->data(Qt::UserRole).toString() == "Isolation") topics->setCurrentRow(k), tree->setCurrentItem(tree->topLevelItem(1)), shot("2-isolation");
     w.resize(360, 720), shot("3-narrow"), w.resize(1180, 720);
-    w.findChild<QToolButton *>()->setChecked(true), shot("3-profiles");
+    w.findChild<QToolButton *>("profile")->setChecked(true), shot("3-profiles");
     auto *list = w.findChildren<QTreeWidget *>().first();
     button("Copy")->click(), say("copying");
     for (QElapsedTimer t = [] { QElapsedTimer x; x.start(); return x; }(); t.elapsed() < 20000 && list->topLevelItemCount() < 2;) app.processEvents(QEventLoop::AllEvents, 100);
-    say("after Copy"), shot("3-copy"), w.findChild<QToolButton *>()->setChecked(false);
+    say("after Copy"), shot("3-copy"), w.findChild<QToolButton *>("profile")->setChecked(false);
     topics->setCurrentRow(0), button("Override")->click(), say("after Override"), shot("4-override");
     button("Revert")->click(), say("after Revert"), shot("5-revert");
     topics->setCurrentRow(0), say("new settings, before a check"), shot("6-new-unchecked");
@@ -198,14 +242,23 @@ int main(int argc, char **argv) {
         say("after Check");
         auto *table = w.findChild<QTableWidget *>();
         table->setCurrentCell(0, 1), shot("7-new"), w.resize(360, 720), shot("7-new-narrow"), w.resize(1180, 720);
+        const auto name = [&](int i) { return table->item(i, 0)->text().remove(QChar(0x200b)); };
         const int n = table->rowCount();
-        for (int i = 0; i < n; ++i) QTextStream(stdout) << "new: " << table->item(i, 1)->text() << " | " << table->item(i, 2)->text() << " | " << table->item(i, 3)->text() << " | " << static_cast<QComboBox *>(table->cellWidget(i, 4))->currentText() << '\n';
-        auto choose = [&](const QString &name, int what) {
-            for (int i = 0; i < table->rowCount(); ++i)
-                if (table->item(i, 1)->text() == name) { auto *c = static_cast<QComboBox *>(table->cellWidget(i, 0)); c->setCurrentIndex(what); emit c->activated(what); break; }
-            app.processEvents(), app.processEvents(), say(qPrintable(name));
+        for (int i = 0; i < n; ++i) QTextStream(stdout) << "new: " << name(i) << " | " << table->item(i, 2)->text() << " | " << table->item(i, 3)->text() << " | " << table->item(i, 4)->text() << '\n';
+        const auto wrong = [&](bool x, const char *what) { if (x) QTextStream(stdout) << "BAD new settings: " << what << '\n'; };
+        const auto choose = [&](const QStringList &which, const QString &way) {
+            table->clearSelection();
+            for (int i = 0; i < table->rowCount(); ++i) if (which.contains(name(i))) table->selectRow(i);
+            QTimer::singleShot(300, &app, [&] { if (auto *q = qobject_cast<QInputDialog *>(QApplication::activeModalWidget())) q->setTextValue("0"), q->accept(); });
+            for (auto *b : w.findChildren<QPushButton *>("decide")) if (b->text() == way) wrong(!b->isEnabled(), "button is off"), b->click();
+            for (QElapsedTimer x = [] { QElapsedTimer y; y.start(); return y; }(); x.elapsed() < 400;) app.processEvents(QEventLoop::AllEvents, 50);
+            say(qPrintable(which.join(", ") + " -> " + way));
         };
-        choose("devtools.policy.disabled", 2), choose("browser.region.network.url", 2), choose("network.http.speculative-parallel-limit", 2), choose("browser.newtabpage.activity-stream.showSponsored", 1);
+        const auto row = [&](const QString &x) { for (int i = 0; i < table->rowCount(); ++i) if (name(i) == x) return i; return -1; };
+        const int at = row("devtools.policy.disabled");
+        choose({"devtools.policy.disabled", "browser.region.network.url"}, "Add"), wrong(at < 0 || row("devtools.policy.disabled") != at || table->item(at, 1)->text() != "Added", "a decided row stays in its place and shows the decision");
+        choose({"network.http.speculative-parallel-limit"}, "Add"), wrong(Db::decisions().value("network.http.speculative-parallel-limit").value != "0", "value asked for");
+        choose({"browser.newtabpage.activity-stream.showSponsored"}, "Ignore"), wrong(Db::decisions().value("browser.newtabpage.activity-stream.showSponsored").action != "ignore", "ignore");
         shot("8-decided"), topics->setCurrentRow(1), shot("9-list");
     }
     return 0;

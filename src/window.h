@@ -2,35 +2,119 @@
 #include "db.h"
 #include "scan.h"
 #include "search.h"
+#include "small.h"
 #include "touch.h"
 #include <QtWidgets/QtWidgets>
+#include <functional>
 #include <memory>
 
-class Split : public QSplitter {                // list and description: side by side, or below each other when narrow
+class Grip : public QSplitterHandle {           // a thin line with a grip, wide enough for a finger
 public:
-    Split(QWidget *list, QTextBrowser *text) {
-        text->setOpenExternalLinks(true);
-        text->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);      // long names of settings
-        text->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        text->document()->setDocumentMargin(12);
-        TouchScroll::on(text);
-        addWidget(list);
-        addWidget(text);
-        setChildrenCollapsible(false);
-        setHandleWidth(8);
-    }
+    using QSplitterHandle::QSplitterHandle;
+    std::function<void()> tapped;               // set: the part behind it can be folded away
 protected:
-    void resizeEvent(QResizeEvent *e) override {
-        const bool wide = width() >= 680;
-        if (wide != m_wide || !m_set) {
-            m_wide = wide, m_set = true;
-            setOrientation(wide ? Qt::Horizontal : Qt::Vertical);
-            setSizes(wide ? QList<int>{width() * 62 / 100, width() * 38 / 100} : QList<int>{height() * 66 / 100, height() * 34 / 100});
-        }
-        QSplitter::resizeEvent(e);
+    void mousePressEvent(QMouseEvent *e) override { m_from = e->globalPosition(), QSplitterHandle::mousePressEvent(e); }
+    void mouseReleaseEvent(QMouseEvent *e) override {
+        QSplitterHandle::mouseReleaseEvent(e);
+        if (tapped && (e->globalPosition() - m_from).manhattanLength() < 5) tapped();
+    }
+    void paintEvent(QPaintEvent *) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        QColor c = palette().color(QPalette::WindowText);
+        const bool up = orientation() == Qt::Horizontal;                 // next to each other: the line stands
+        const QRectF r = rect();
+        c.setAlpha(45), p.fillRect(up ? QRectF(r.center().x() - 0.5, 0, 1, r.height()) : QRectF(0, r.center().y() - 0.5, r.width(), 1), c);
+        c.setAlpha(150), p.setPen(Qt::NoPen), p.setBrush(c);
+        if (!tapped) return void(p.drawRoundedRect(up ? QRectF(r.center().x() - 2, r.center().y() - 20, 4, 40) : QRectF(r.center().x() - 20, r.center().y() - 2, 40, 4), 2, 2));
+        p.drawRoundedRect(up ? QRectF(r.center().x() - 5.5, r.center().y() - 26, 11, 52) : QRectF(r.center().x() - 26, r.center().y() - 5.5, 52, 11), 5.5, 5.5);
+        const qreal d = splitter()->sizes().value(1) ? 2 : -2;           // the arrow shows where it goes
+        const QPointF m = r.center();
+        p.setPen(QPen(palette().color(QPalette::Window), 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin)), p.setBrush(Qt::NoBrush);
+        p.drawPolyline(up ? QPolygonF{m + QPointF(-d, -5), m + QPointF(d, 0), m + QPointF(-d, 5)} : QPolygonF{m + QPointF(-5, -d), m + QPointF(0, d), m + QPointF(5, -d)});
     }
 private:
-    bool m_wide = false, m_set = false;
+    QPointF m_from;
+};
+
+class Split : public QSplitter {                // two parts with a divider that can be moved; its place is kept
+public:
+    Split(const char *name, QWidget *a, QWidget *b, int first) : m_name(name), m_first(first) {
+        addWidget(a);
+        addWidget(b);
+        setChildrenCollapsible(false);
+        setHandleWidth(14);
+        connect(this, &QSplitter::splitterMoved, this, [this] { m_moved.start(400); });
+        m_moved.setSingleShot(true);
+        connect(&m_moved, &QTimer::timeout, this, [this] { QSettings("ghost-prefs", "window").setValue(key(), QVariantList{sizes().value(0), sizes().value(1)}); });
+    }
+    void foldable() {                           // the second part
+        setCollapsible(1, true);
+        static_cast<Grip *>(handle(1))->tapped = [this] {
+            const QList<int> s = sizes();
+            const int all = s.value(0) + s.value(1);
+            if (s.value(1)) m_open = s[1], setSizes({all, 0});
+            else setSizes({all - (m_open ? m_open : all * (100 - m_first) / 100), m_open ? m_open : all * (100 - m_first) / 100});
+            handle(1)->update(), m_moved.start(400);
+        };
+        handle(1)->setToolTip("Drag to resize, click to hide or show the description");
+    }
+    void across(bool on, int total = 0) {       // next to each other, or below each other; total: the first part starts with a width in points, else in percent
+        if (m_set && on == (orientation() == Qt::Horizontal)) return;
+        m_set = true;
+        setOrientation(on ? Qt::Horizontal : Qt::Vertical);
+        QList<int> s;
+        for (const QVariant &v : QSettings("ghost-prefs", "window").value(key()).toList()) s << v.toInt();
+        setSizes(s.size() == 2 && s[0] > 0 && (s[1] > 0 || isCollapsible(1)) ? s : total ? QList<int>{m_first, total - m_first} : QList<int>{m_first * 100, (100 - m_first) * 100});
+    }
+protected:
+    QSplitterHandle *createHandle() override { return new Grip(orientation(), this); }
+private:
+    QString key() const { return QString(m_name) + (orientation() == Qt::Horizontal ? "/across" : "/below"); }
+    QString m_name;
+    int m_first, m_open = 0;
+    bool m_set = false;
+    QTimer m_moved;
+};
+
+class Columns : public QObject {                // of the settings: together as wide as the table, borders can be moved, their place is kept
+public:
+    explicit Columns(QTreeWidget *t) : QObject(t), m_tree(t) {
+        QHeaderView *h = t->header();
+        h->setStretchLastSection(false);
+        h->setMinimumSectionSize(48);
+        const QVariantList w = QSettings("ghost-prefs", "window").value("columns").toList();
+        m_to = w.size() == 2 ? qMax(48, w[0].toInt()) : 135, m_state = w.size() == 2 ? qMax(48, w[1].toInt()) : 118;
+        t->viewport()->installEventFilter(this), h->viewport()->installEventFilter(this);
+        connect(h, &QHeaderView::sectionResized, this, [this](int c, int, int now) {
+            if (m_busy || !m_drag || m_tree->isColumnHidden(1)) return;      // only what is moved by hand
+            const int all = m_tree->viewport()->width();
+            if (c == 0) m_to = qMax(48, all - now - m_state);                // the neighbour on the right gives or takes
+            if (c == 1) m_state = qMax(48, all - m_tree->columnWidth(0) - now), m_to = now;
+            place(), m_kept.start(400);
+        });
+        m_kept.setSingleShot(true);
+        connect(&m_kept, &QTimer::timeout, this, [this] { QSettings("ghost-prefs", "window").setValue("columns", QVariantList{m_to, m_state}); });
+    }
+    void place() {
+        m_busy = true;
+        const int all = m_tree->viewport()->width();
+        if (m_tree->isColumnHidden(1)) m_tree->setColumnWidth(0, all);
+        else m_tree->setColumnWidth(1, m_to), m_tree->setColumnWidth(2, m_state), m_tree->setColumnWidth(0, qMax(120, all - m_to - m_state));
+        m_busy = false;
+    }
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override {
+        if (o == m_tree->viewport() && e->type() == QEvent::Resize) place();
+        if (o != m_tree->viewport() && e->type() == QEvent::MouseButtonPress) m_drag = true;
+        if (o != m_tree->viewport() && e->type() == QEvent::MouseButtonRelease) m_drag = false;
+        return false;
+    }
+private:
+    QTreeWidget *m_tree;
+    int m_to, m_state;
+    bool m_busy = false, m_drag = false;
+    QTimer m_kept;
 };
 
 class Window : public QWidget {
@@ -69,7 +153,8 @@ private:
     void describeOther(const QString &name);
     void takeOther(const QString &name);        // ticked: goes to "Manually added"
     void showNew();                              // table: what is new in this version, and what was decided before
-    void decide(int row);
+    void decide(int what);                      // 0 undecided, 1 ignore, 2 override: for the rows selected
+    QString askValue(const Delta &d, const QString &start);      // empty: cancelled
     void refresh();                              // list again after a decision, ticks stay
     void say(const QString &text) { m_said = text; buttons(); }
     const Line *line(QTreeWidgetItem *item) const;
@@ -104,6 +189,20 @@ private:
     QSet<QString> m_words, m_fits;               // words found in the texts; settings that fit by themselves
     int m_before = -1;                           // topic shown before the search
     QBoxLayout *m_middle;
+    enum Page { List, Text, Topics, Browser };   // small screens show one of them at a time
+    void open(Page p) { m_page = p, arrange(); if (p == Text) QTimer::singleShot(0, this, [this] { m_text->verticalScrollBar()->setValue(0); }); }
+    void arrange();
+    Page m_page = List;
+    bool m_small = false, m_flat = false, m_tight = false;      // flat: little height, list and description side by side
+    QWidget *m_bar, *m_foot;
+    QToolButton *m_back, *m_find, *m_more, *m_help;
+    Title *m_title;
+    QPushButton *m_choose;
+    QBoxLayout *m_barRow, *m_footRow;
+    Split *m_split, *m_outer;                    // list and description; topics and both of them
+    Rows *m_rowsNarrow;
+    Columns *m_columns;
+    QAbstractItemDelegate *m_rowsWide;
     QLabel *m_left, *m_info;
     QTextBrowser *m_text;
     QTreeWidget *m_tree;
@@ -111,8 +210,10 @@ private:
     QWidget *m_pick;
     QLabel *m_newText;
     QTableWidget *m_new;
+    QWidget *m_decide;                           // Ignore, Override, Undecided
     QCheckBox *m_others;
     QList<Delta> m_rows;
+    QStringList m_order;                         // rows stay where they are while decisions are made
     int m_open = -1;                             // new settings not decided yet, -1: never checked
     QPushButton *m_check, *m_revert, *m_apply;
     QTimer m_timer;

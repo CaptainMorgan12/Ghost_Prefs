@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.7 (2026-12-26)
+
+- Added: mobile-friendly layout, portrait and landscape
+- Added: movable dividers and columns that keep their place; the description can be hidden
+- Added: marks where a list continues, and clearer sections
+- Added: settings of Firefox 151 reviewed
+- Changed: profile, search and help share one row
+- Changed: new settings are decided with buttons, several at once
+- Changed: description of the accent colour, tested with pictures
+- Fixed: new settings get a proposed value only where the private side is known
+
 ## 0.3.6 (2026-12-26)
 
 - Fixed: after one new override, all earlier ones were shown as waiting for the next start

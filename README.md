@@ -6,6 +6,10 @@ By default, Firefox sends usage data to Mozilla and shows ads on its start page.
 
 ![Ghost_Prefs: the list of settings and the description of the selected one](docs/window.png)
 
+**Mobile friendly:** on small screens, the list fills the window and the description opens on its own page. In landscape, both are shown side by side.
+
+![Ghost_Prefs in phone size: list, description and landscape](docs/phone.png)
+
 ## Usage
 
 1. **Review:** recommended settings are preselected. Selecting an entry displays its description.
@@ -81,7 +85,7 @@ Removal: **Revert**, then `sudo apt remove ghost-prefs`.
 
 ## Notes
 
-- **Testing with a copy:** the profile bar at the top contains **Copy**, which creates a separate Firefox profile for tests.
+- **Testing with a copy:** the profile name at the top opens the list of profiles with **Copy**, which creates a separate Firefox profile for tests. On small screens, it is in the menu under **Firefox profile**.
 - **New Firefox versions:** **Check** scans all settings for privacy-related keywords, for example battery, clipboard or cookie, and lists new ones. Nothing is changed without a decision.
 - **Google:** the warnings about dangerous websites use lists that Firefox regularly downloads from Google. For suspicious pages, Google also receives a small part of a fingerprint of the address, not the address itself. For unknown downloaded programs, Google receives the name, address, size and fingerprint. Both can be disabled under **Google**; Firefox then no longer warns.
 - **Limits:** websites still see the IP address. Ghost_Prefs is not a VPN and not an ad blocker.
@@ -105,6 +109,7 @@ Tested with Firefox ESR 153 on Debian:
 - **Start page:** no ads, articles or weather. A few old pictures may still load at the first start after Override.
 - **Revert:** the previous values are restored. Tested for each entry.
 - **Sign-ins and captchas:** no change.
+- **Packages:** version 0.3.5 was installed, started and removed on clean systems with Debian 12, 13 and forky, Ubuntu 24.04 and 26.04, and FuriOS (ARM systems emulated). Version 0.3.6 was also installed and used on a phone with FuriOS.
 
 Not tested yet: other Firefox versions, forks, Flatpak and Snap. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 

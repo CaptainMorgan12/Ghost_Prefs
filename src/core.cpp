@@ -511,8 +511,9 @@ QList<Delta> newSettings(const QMap<QString, Known> &found, const QSet<QString> 
     static const QRegularExpression words("telemetry|report|metric|ping(s|\\.|$)|upload|collect|sponsor|attribution|stud(y|ies)|experiment|rollout|recommend|promo|suggest|merino|contile|spocs|ohttp|"
         "interest|personali|impression|prefetch|predict|speculative|region|geo|beacon|coverage|heartbeat|survey|advert|\\bads?\\b|\\.ai\\.|\\.ml\\.|smart|chatbot|weather|stories|fingerprint|track|"
         "discover|captive|connectivity|crash|normandy|shield|trending|captcha|clipboard|autofill|formfill|\\bpush\\b|uitour|refer+er|\\btrr\\b|ocsp|\\bgmp|relay|translat|from_?mozilla|mobile_?app|data_?submission|"
-        "remote_?setting|useRemote|download.*remote|0rtt|punycode|address_only|notification|scripting|policy\\.disabled|getAddons|sports|topsites|"
-        "battery|sensor|gamepad|camera|microphone|getusermedia|screenshar|webrtc|peerconnection|webgl|webgpu|webserial|\\bmidi|speech|wakelock|clipboardevents|cookie|third_?party|isolat|partition|spoof|randomi|resist|"
+        "remote_?setting|useRemote|download.*remote|0rtt|punycode|address_only|notification|scripting|policy\\.disabled|getAddons|sports|topsites", ci);
+    // worth a look, but which side is the private one has to be found out: no value is proposed
+    static const QRegularExpression look("battery|sensor|gamepad|camera|microphone|getusermedia|screenshar|webrtc|peerconnection|webgl|webgpu|webserial|\\bmidi|speech|wakelock|clipboardevents|cookie|third_?party|isolat|partition|spoof|randomi|resist|"
         "certificate|sandbox|phish|malware|password|webauth|local_?network|\\.lna\\.", ci);
     static const QRegularExpression noise("lastUpdate|migrat|\\.log|debug|test|timeout|interval|\\.version$|count$|max|min[A-Z.]|delay|threshold", ci);
     static const QRegularExpression guard("protect|resist|block|strip|isolat|partition|redact|opt-?out|disable|safebrowsing|sandbox", ci);   // "on" is the private side here
@@ -537,11 +538,13 @@ QList<Delta> newSettings(const QMap<QString, Known> &found, const QSet<QString> 
         else if ((l = near[1].value(i.key().section('.', 0, 2)))) d.score += 2, why << "close to: " + l->title;
         if (l) d.topic = l->topic, d.after = l->id;
         else for (const auto &t : topics) if (t.first.match(i.key()).hasMatch()) { d.topic = t.second; break; }
-        if (const auto m = words.match(i.key()); m.hasMatch()) d.score += 3, why << "word \"" + m.captured().remove('.') + '"';
+        const auto m = words.match(i.key()), l2 = look.match(i.key());
+        if (m.hasMatch() || l2.hasMatch()) d.score += 3, why << "word \"" + (m.hasMatch() ? m : l2).captured().remove('.') + '"';
         if (i->def.contains("://")) d.score += 2, why << "has an address";
         if (noise.match(i.key()).hasMatch()) d.score -= 2;
         const bool good = guard.match(i.key()).hasMatch() && !QRegularExpression("collect|telemetry|report", ci).match(i.key()).hasMatch();
-        if (i->type == "bool") d.value = good ? "true" : "false";
+        if (i->type == "bool" && !good && !m.hasMatch() && l2.hasMatch()) why << "value to be reviewed";
+        else if (i->type == "bool") d.value = good ? "true" : "false";
         else if (i->type == "string" && i->def.contains("://") && !good) d.value = "\"\"";
         if (i->type != "bool")                                       // text and numbers: what a sister with the same default gets
             for (const Line &x : lines)

@@ -1,7 +1,7 @@
 #include "window.h"
 #include <csignal>
 
-static QString row(const QString &a, const QString &b) { return "<p style='margin:8px 0 0 0'><b>" + a + "</b><br>" + b + "</p>"; }
+static QString row(const QString &a, const QString &b) { return "<p style='margin:12px 0 0 0'><b>" + a + "</b><br>" + b + "</p>"; }
 
 static QString words(const QString &name) {            // the link opens the browser, only on a tap
     const QString t = Db::explain(name);
@@ -40,15 +40,18 @@ static QString tip(const QString &name) {
 
 Window::Window() {
     auto *v = new QVBoxLayout(this);
+    v->setSpacing(10);
+    v->setContentsMargins(12, 10, 12, 12);
     m_head = new QToolButton;
+    m_head->setObjectName("profile");
     m_head->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     m_head->setArrowType(Qt::RightArrow);
     m_head->setCheckable(true);
     m_head->setAutoRaise(true);
-    m_head->setMinimumHeight(40);
-    m_head->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    m_head->setMinimumHeight(46);
+    m_head->setMaximumWidth(420);
     m_list = new QTreeWidget;
-    m_list->setHeaderLabels({"Profile", "State"});
+    m_list->setHeaderLabels({"\u2002Profile", "\u2002State"});
     m_list->setRootIsDecorated(false);
     m_list->header()->setStretchLastSection(false);
     m_list->header()->setSectionResizeMode(0, QHeaderView::Stretch);
@@ -71,31 +74,29 @@ Window::Window() {
     m_panel->hide();
     m_left = new QLabel;
     m_left->setWordWrap(true);
+    m_left->setContentsMargins(8, 2, 8, 2);
 
     m_search = new QLineEdit;
     m_search->setObjectName("search");
     m_search->setPlaceholderText("Search by name or description, for example: crash report");
     m_search->setClearButtonEnabled(true);
-    m_search->setMinimumHeight(42);
+    m_search->setMinimumHeight(46);
+    m_search->setTextMargins(8, 0, 6, 0);
     m_topics = new QListWidget;
-    m_topics->setFrameShape(QFrame::NoFrame);
     m_topics->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_topics->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_topics->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_topics->setStyleSheet("QListView::item { padding: 9px 10px; }");
     m_topics->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     TouchScroll::on(m_topics);
     TouchScroll::on(m_list);
 
     m_tree = new QTreeWidget;
     m_tree->setObjectName("settings");
-    m_tree->setHeaderLabels({"Setting", "Exposes data to", "State"});
+    m_tree->setHeaderLabels({"\u2002Setting", "\u2002Exposes data to", "\u2002State"});
     m_tree->setIndentation(18);
-    m_tree->setStyleSheet("QTreeView::item { min-height: 36px; }");
-    m_tree->header()->setStretchLastSection(false);
-    m_tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
-    m_tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    m_tree->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    m_tree->setStyleSheet("QTreeView { border: 1px solid rgba(127, 127, 127, 90); border-radius: 6px; } QTreeView::item { min-height: 36px; }");
+    m_tree->header()->setSectionResizeMode(QHeaderView::Interactive);
+    m_columns = new Columns(m_tree);
     m_tree->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     TouchScroll::on(m_tree);
 
@@ -116,23 +117,38 @@ Window::Window() {
     lv->setContentsMargins(0, 0, 0, 0);
     lv->addWidget(m_pick);
     m_new = new QTableWidget(0, 5);
-    m_new->setHorizontalHeaderLabels({"Decision", "New setting", "Default", "New value", "Topic"});
+    m_new->setHorizontalHeaderLabels({"\u2002New setting", "\u2002Decision", "\u2002Default", "\u2002New value", "\u2002Topic"});
     m_new->verticalHeader()->hide();
     m_new->setTextElideMode(Qt::ElideMiddle);
-    m_new->setWordWrap(false);
-    m_new->verticalHeader()->setDefaultSectionSize(42);
+    m_new->setWordWrap(true);
+    m_new->verticalHeader()->setDefaultSectionSize(52);
     m_new->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_new->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_new->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_new->setSelectionMode(QAbstractItemView::MultiSelection);          // several at once, also with a finger
+    m_new->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_new->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     TouchScroll::on(m_new);
+    More::on(m_new), More::on(m_tree), More::on(m_topics);
     m_newText = new QLabel;
     m_newText->setWordWrap(true);
+    m_newText->setContentsMargins(8, 2, 8, 6);
     auto *fresh = new QWidget;
     auto *fv = new QVBoxLayout(fresh);
     fv->setContentsMargins(0, 6, 0, 0);
     fv->addWidget(m_newText);
     fv->addWidget(m_new, 1);
+    m_decide = new QWidget;
+    auto *dh = new QHBoxLayout(m_decide);
+    dh->setContentsMargins(0, 4, 0, 0);
+    const QPair<const char *, int> ways[] = {{"Ignore", 1}, {"Add", 2}, {"Undecided", 0}};
+    for (const auto &w : ways) {
+        auto *b = new QPushButton(w.first);
+        b->setObjectName("decide");
+        b->setMinimumHeight(42);
+        connect(b, &QPushButton::clicked, this, [this, what = w.second] { decide(what); });
+        dh->addWidget(b);
+    }
+    fv->addWidget(m_decide);
     m_others = new QCheckBox;
     fv->addWidget(m_others);
     connect(m_others, &QCheckBox::toggled, this, [this] { showNew(); });
@@ -141,39 +157,87 @@ Window::Window() {
     m_pages->addWidget(fresh);
     lv->addWidget(m_pages, 1);
     connect(m_new, &QTableWidget::currentCellChanged, this, [this](int r) { describeNew(r); });
+    connect(m_new, &QTableWidget::itemSelectionChanged, this, [this] { m_decide->setEnabled(!m_new->selectionModel()->selectedRows().isEmpty()); });
 
     m_text = new QTextBrowser;
+    m_text->setOpenExternalLinks(true);
+    m_text->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);      // long names of settings
+    m_text->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_text->document()->setDocumentMargin(12);
+    TouchScroll::on(m_text);
+    More::on(m_text);
     m_middle = new QBoxLayout(QBoxLayout::LeftToRight);
-    m_middle->addWidget(m_topics);
-    m_middle->addWidget(new Split(left, m_text), 1);
+    m_split = new Split("description", left, m_text, 62);
+    m_split->foldable();
+    m_outer = new Split("topics", m_topics, m_split, 225);
+    m_outer->setStretchFactor(0, 0), m_outer->setStretchFactor(1, 1);
+    m_middle->addWidget(m_outer, 1);
     m_info = new QLabel;
     m_info->setObjectName("info");
     m_info->setWordWrap(true);
+    m_info->setContentsMargins(8, 4, 8, 4);
     m_check = new QPushButton("Check");
     m_revert = new QPushButton("Revert");
     m_apply = new QPushButton("Override");
     m_check->setToolTip("Reads the settings in effect from the browser and detects new ones");
+    m_choose = new QPushButton;
+    m_apply->setObjectName("main"), m_choose->setObjectName("main");
     auto *h = new QHBoxLayout;
-    for (QPushButton *b : {m_check, m_revert, m_apply}) b->setMinimumHeight(42), h->addWidget(b);
-    v->addWidget(m_head);
+    for (QPushButton *b : {m_check, m_revert, m_apply, m_choose}) b->setMinimumHeight(42), h->addWidget(b);
+    m_foot = new QWidget;
+    m_footRow = new QBoxLayout(QBoxLayout::TopToBottom, m_foot);
+    m_footRow->setContentsMargins(0, 0, 0, 0);
+    m_footRow->addWidget(m_info, 1);
+    m_footRow->addLayout(h);
+    m_bar = new QWidget;
+    m_barRow = new QBoxLayout(QBoxLayout::LeftToRight, m_bar);
+    m_barRow->setContentsMargins(0, 0, 0, 0);
+    m_barRow->setSpacing(2);
+    m_back = new QToolButton, m_title = new Title, m_find = new QToolButton, m_more = new QToolButton;
+    m_find->setCheckable(true);
+    for (QToolButton *b : {m_back, static_cast<QToolButton *>(m_title), m_find, m_more}) b->setAutoRaise(true), b->setMinimumSize(46, 46), b->setIconSize({22, 22}), m_barRow->addWidget(b);
+    m_barRow->insertStretch(2);
+    m_help = new QToolButton;
+    m_help->setText("&Help"), m_help->setAutoRaise(true), m_help->setMinimumSize(76, 46);
+    m_barRow->insertWidget(0, m_head), m_barRow->insertWidget(3, m_search, 100), m_barRow->addWidget(m_help);
+    for (QToolButton *b : {m_more, m_help}) b->setPopupMode(QToolButton::InstantPopup);
+    for (QToolButton *b : {m_back, static_cast<QToolButton *>(m_title), m_find, m_more, m_help}) b->setFocusPolicy(Qt::NoFocus);
+    v->addWidget(m_bar);
     v->addWidget(m_panel);
     v->addWidget(m_left);
-    v->addWidget(m_search);
-    auto *bar = new QMenuBar;                            // sizes for fingers
-    bar->setStyleSheet("QMenuBar::item { padding: 9px 14px; } QMenu::item { padding: 11px 26px; }");
-    QMenu *help = bar->addMenu("&Help");
+    QMenu *help = new QMenu(this);
+    help->setStyleSheet("QMenu::item { padding: 11px 26px; }");           // sizes for fingers
     help->addAction("Report a bug", this, [] { QDesktopServices::openUrl(QUrl(QString(HOME) + "/issues/new")); });
     help->addAction("Project page", this, [] { QDesktopServices::openUrl(QUrl(HOME)); });
     help->addSeparator();
     help->addAction("About", this, &Window::about);
-    v->setMenuBar(bar);
     v->addLayout(m_middle, 1);
-    v->addWidget(m_info);
-    v->addLayout(h);
-    setMinimumWidth(340);
+    v->addWidget(m_foot);
+    auto *more = new QMenu(m_more);
+    more->setStyleSheet("QMenu::item { padding: 9px 26px; }");
+    more->addAction("Firefox profile", this, [this] { open(Browser); });
+    more->addAction("Check", this, &Window::check);
+    more->addSeparator();
+    more->addAction("Select recommended", this, [this] { select(1); });
+    more->addAction("Select all", this, [this] { select(2); });
+    more->addAction("Clear selection", this, [this] { select(0); });
+    more->addSeparator();
+    more->addActions(help->actions());
+    m_help->setMenu(help);
+    m_more->setMenu(more);
+    connect(m_back, &QToolButton::clicked, this, [this] { open(List); });
+    connect(m_title, &QToolButton::clicked, this, [this] { if (m_page == List) open(Topics); });
+    connect(m_find, &QToolButton::toggled, this, [this](bool on) { if (!on) m_search->clear(); open(List); if (on) m_search->setFocus(); });
+    connect(m_tree, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *i) { if (m_small && !m_flat && !m_rowsNarrow->handled && i->flags() & Qt::ItemIsSelectable) open(Text); m_rowsNarrow->handled = false; });
+    connect(m_choose, &QPushButton::clicked, this, [this] { if (auto *i = m_tree->currentItem()) i->setCheckState(0, i->checkState(0) == Qt::Checked ? Qt::Unchecked : Qt::Checked), arrange(); });
+    connect(m_topics, &QListWidget::itemClicked, this, [this] { if (m_small) open(List); });
+    connect(new QShortcut(Qt::Key_Back, this), &QShortcut::activated, this, [this] { open(List); });
+    m_rowsNarrow = new Rows(m_tree), m_rowsWide = m_tree->itemDelegate();
+    setMinimumSize(320, 160);
+    for (QWidget *x : std::initializer_list<QWidget *>{m_tree, m_text, m_new, m_topics}) x->setMinimumHeight(40);
     resize(1180, 720);
 
-    connect(m_head, &QToolButton::toggled, this, [this](bool on) { m_panel->setVisible(on); m_head->setArrowType(on ? Qt::DownArrow : Qt::RightArrow); });
+    connect(m_head, &QToolButton::toggled, this, [this](bool on) { arrange(); m_head->setArrowType(on ? Qt::DownArrow : Qt::RightArrow); });
     connect(m_list, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *i) { if (i) m_at = m_list->indexOfTopLevelItem(i), load(); });
     connect(m_start, &QPushButton::clicked, this, [this] {
         const Profile &p = m_profiles[m_at];
@@ -260,15 +324,65 @@ void Window::remove() {
     say(e.isEmpty() ? "Copy moved to the trash." : e.toHtmlEscaped());
 }
 
-void Window::resizeEvent(QResizeEvent *e) {      // topics: a column on the left, or a row on top when narrow
-    const bool wide = width() >= 680;
-    m_middle->setDirection(wide ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom);
-    m_topics->setFlow(wide ? QListView::TopToBottom : QListView::LeftToRight);
-    m_topics->setMinimumSize(0, 0);
-    m_topics->setMaximumSize(wide ? 225 : QWIDGETSIZE_MAX, wide ? QWIDGETSIZE_MAX : 44);
-    if (wide) m_topics->setMinimumWidth(225);
-    m_tree->setColumnHidden(1, !wide);                                // the description says it too
+void Window::resizeEvent(QResizeEvent *e) {
+    const bool low = height() < 520, small = low || width() < 680, flat = low && width() >= 680;
+    const bool keyboard = m_search->hasFocus() && e->oldSize().width() == width();      // it opens or closes: the layout stays, or the field typed in would be gone
+    if (!keyboard) m_small = small, m_flat = flat, m_page = flat && m_page == Text ? List : m_page;
+    m_tight = !m_small && low;
+    arrange();
     QWidget::resizeEvent(e);
+}
+
+void Window::arrange() {                         // wide: everything at once; small: one page with one bar above and one below
+    const bool s = m_small, list = m_page == List, text = m_page == Text, fresh = topic() == "*new", choose = s && text && m_tree->currentItem() && m_tree->currentItem()->data(0, Qt::CheckStateRole).isValid();
+    const QColor c = palette().color(QPalette::WindowText);
+    m_back->setIcon(glyph('b', c)), m_find->setIcon(glyph('s', c)), m_more->setIcon(glyph('m', c)), m_title->setIcon(list ? glyph('d', c) : QIcon());
+    m_head->setVisible(!s), m_help->setVisible(!s), m_title->setVisible(s);
+    m_back->setVisible(s && !list), m_find->setVisible(s && list), m_more->setVisible(s && list);
+    m_title->below = list || m_page == Topics ? m_head->text() : QString(), m_title->updateGeometry(), m_title->update();
+    m_title->setText(list ? searching() ? "Search results" : m_topics->currentItem() ? m_topics->currentItem()->text() : QString() : text ? "Setting" : m_page == Topics ? "Topics" : "Firefox profile");
+    m_search->setVisible(!s || (list && (m_find->isChecked() || searching())));
+    m_panel->setVisible(s ? m_page == Browser : m_head->isChecked());
+    m_left->setVisible(m_store && !m_store->services().isEmpty() && (!s || m_page == Browser));
+    m_topics->setVisible(!s || m_page == Topics);
+    m_split->setVisible(!s || list || text), m_outer->setVisible(!s || m_page != Browser);
+    m_split->widget(0)->setVisible(!s || !text);
+    m_text->setVisible(!s || m_flat || text || fresh);
+    m_pick->setVisible(!s && !m_tight && !fresh && !rest());
+    m_list->setMinimumHeight(s ? 90 : 170), m_list->setMaximumHeight(s ? QWIDGETSIZE_MAX : 170);
+    m_check->setVisible(!s), m_choose->setVisible(choose);
+    m_apply->setVisible(!s || (list && !fresh)), m_revert->setVisible(!s || (list && !fresh && m_revert->isEnabled())), m_info->setVisible(!s || m_page == Browser || (list && !fresh && !(m_flat && !m_search->isHidden())));
+    m_foot->setVisible(!m_tight && (!s || choose || m_page == Browser || (list && !fresh)));
+    if (choose) m_choose->setText(m_tree->currentItem()->checkState(0) == Qt::Checked ? "Remove from selection" : "Select"), m_choose->setObjectName(m_tree->currentItem()->checkState(0) == Qt::Checked ? "" : "main"), m_choose->style()->unpolish(m_choose), m_choose->style()->polish(m_choose);
+    if (const bool above = s && m_flat; above != (m_foot->parentWidget() == m_bar)) {
+        layout()->removeWidget(m_foot), m_barRow->removeWidget(m_foot);
+        above ? m_barRow->insertWidget(m_barRow->indexOf(m_find), m_foot, 100) : static_cast<QVBoxLayout *>(layout())->addWidget(m_foot);
+    }
+    const bool seek = s && m_flat && !m_search->isHidden();           // little height: the field takes the place of the message and the buttons
+    if (const bool inside = !s || m_flat; inside != (m_search->parentWidget() == m_bar)) {      // in the bar, or in a row of its own
+        const bool typing = m_search->hasFocus(), hidden = m_search->isHidden();
+        if (inside) layout()->removeWidget(m_search), m_barRow->insertWidget(m_barRow->indexOf(m_find), m_search, 100);
+        else m_barRow->removeWidget(m_search), static_cast<QVBoxLayout *>(layout())->insertWidget(1, m_search);
+        m_search->setVisible(!hidden);
+        if (typing) m_search->setFocus();
+    }
+    if (seek) m_foot->hide();
+    static_cast<QVBoxLayout *>(layout())->setStretchFactor(m_panel, s && m_page == Browser), static_cast<QVBoxLayout *>(layout())->setStretchFactor(m_middle, !s || m_page != Browser);
+    m_footRow->setDirection(s && list ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom);
+    if (!s) m_outer->across(true, width() - 24);
+    m_split->across(s ? m_flat : width() >= 915);
+    m_topics->setMinimumWidth(s ? 0 : 130);
+    m_tree->setHeaderHidden(s), m_tree->setColumnHidden(1, s), m_tree->setColumnHidden(2, s), m_tree->setIndentation(s ? 0 : 18), m_tree->setRootIsDecorated(!s), m_columns->place();
+    if (QAbstractItemDelegate *d = s ? static_cast<QAbstractItemDelegate *>(m_rowsNarrow) : m_rowsWide; m_tree->itemDelegate() != d) m_tree->setItemDelegate(d);
+    for (int k : {2, 3, 4}) m_new->setColumnHidden(k, s);
+    static_cast<QVBoxLayout *>(layout())->setContentsMargins(s ? 8 : 12, s ? 2 : 10, s ? 8 : 12, s ? 8 : 12), layout()->setSpacing(s ? 6 : 10);
+    m_search->setPlaceholderText(s ? "Search, for example: crash report" : "Search by name or description, for example: crash report");
+    static const char *const look = "QPushButton { border: none; border-radius: 10px; padding: 0 18px; background: rgba(127, 127, 127, 45); } QPushButton:pressed { background: rgba(127, 127, 127, 90); } QPushButton#main { background: palette(highlight); color: palette(highlighted-text); font-weight: bold; } QPushButton:disabled, QPushButton#main:disabled { background: rgba(127, 127, 127, 25); color: rgba(127, 127, 127, 150); }"
+        "QToolButton { border: none; border-radius: 10px; padding: 0 8px; } QToolButton:checked, QToolButton:pressed { background: rgba(127, 127, 127, 60); } QToolButton::menu-indicator { image: none; }"
+        "QLineEdit { border: 1px solid rgba(127, 127, 127, 110); border-radius: 10px; background: palette(base); } QScrollBar:vertical { width: 6px; background: transparent; } QScrollBar::handle:vertical { background: palette(mid); border-radius: 3px; min-height: 40px; } QScrollBar::add-line, QScrollBar::sub-line { height: 0; }"
+        "QTreeView, QTextBrowser, QTableWidget, QListWidget { border: 1px solid rgba(127, 127, 127, 90); border-radius: 10px; padding: 2px; background: palette(base); }";
+    if (const QString x = s ? look : ""; styleSheet() != x) setStyleSheet(x);
+    m_topics->setStyleSheet(s ? "QListView::item { padding: 13px 14px; } QListView::item:selected { background: palette(highlight); color: palette(highlighted-text); border-radius: 8px; }" : "QListView { border: 1px solid rgba(127, 127, 127, 90); border-radius: 6px; } QListView::item { padding: 8px 12px; }");
 }
 
 void Window::load() {
@@ -287,7 +401,6 @@ void Window::load() {
     m_store->settle();
     const QStringList s = m_store->services();
     m_left->setText("In use, not changed: " + s.join(", ") + ".");
-    m_left->setVisible(!s.isEmpty());
     for (const Line &l : m_lines) for (const Setting &s : l.settings) if (m_store->ours(s.name) || (l.tick && can(l, s))) m_ticks << s.name;
     fill();
 }
@@ -374,10 +487,10 @@ void Window::fill() {                            // topics with the number of se
 
 void Window::show_() {
     const bool fresh = topic() == "*new";
-    m_pick->setVisible(!fresh && !rest());
     m_pages->setCurrentIndex(fresh);
     m_open = m_store->known().isEmpty() ? -1 : int(Db::fresh(m_store->known(), m_lines).size());
-    if (fresh) { showNew(); return buttons(); }
+    if (fresh) { showNew(); buttons(); return arrange(); }
+    m_order.clear();
     static const QIcon good = dot("#2e9e5b"), ask = dot("#e0a100");       // good to go; read first
     const QString now = m_tree->currentItem() ? m_tree->currentItem()->data(0, Qt::UserRole).toString() : QString();
     {
@@ -447,8 +560,8 @@ void Window::show_() {
     marks();
     details();
     buttons();
+    arrange();
 }
-
 
 void Window::marks() {
     const QSignalBlocker b(m_tree);
@@ -484,6 +597,7 @@ void Window::details() {
         else if (!l->effect.isEmpty()) h += row("Override", l->effect == "off" ? "Disables this feature." : "Enables this feature.");
         if (!l->risk.isEmpty()) h += row(keep(*l), l->risk.toHtmlEscaped());
     }
+    h += "<hr>";                                 // from here on: the technical part
     for (const Setting &s : l->settings) {
         if (child && s.name != i->data(0, Qt::UserRole).toString()) continue;
         const QString left = can(*l, s) ? QString() : m_store->reason(*l, s);
@@ -590,6 +704,7 @@ void Window::buttons() {
     m_apply->setEnabled(ready && (m_waiting ? m_waiting == 1 : n > 0));
     m_revert->setEnabled(ready && (m_waiting ? m_waiting == 2 : ours > 0));
     m_check->setEnabled(ready && !m_waiting);
+    if (m_small) m_revert->setVisible(m_page == List && topic() != "*new" && m_revert->isEnabled());
     m_tree->setEnabled(!m_scan && m_busy.isEmpty() && !m_waiting);
     if (!m_store) return m_info->clear();
 
@@ -757,13 +872,8 @@ void Window::describeOther(const QString &name) {
 void Window::takeOther(const QString &name) {
     if (!m_free.contains(name)) return show_();
     const Delta d = m_free.value(name);
-    QString value = d.type == "bool" ? (d.def == "true" ? "false" : "true") : QString();
-    while (d.type != "bool") {
-        bool ok = false;
-        value = QInputDialog::getText(this, name, d.type == "int" ? "New value, a number:" : "New value, in quotation marks:", QLineEdit::Normal, value.isEmpty() ? d.def : value, &ok).trimmed();
-        if (!ok) return show_();
-        if (validValue(d.type, value)) break;
-    }
+    const QString value = d.type == "bool" ? (d.def == "true" ? "false" : "true") : askValue(d, {});
+    if (value.isEmpty()) return show_();
     auto all = Db::decisions();
     all[name] = {"override", d.type, d.def, {}, value, d.topic, d.after};
     Db::decide(all);
@@ -792,38 +902,41 @@ void Window::showNew() {
     m_others->setVisible(others > 0);
     m_others->setText(QString("Show %1 other new settings, probably unrelated to privacy").arg(others));
     for (auto i = all.begin(); i != all.end(); ++i) m_rows << Delta{i.key(), i->type, i->def, {}, i->value, i->topic, i->after, 0};
+    if (!m_order.isEmpty()) std::stable_sort(m_rows.begin(), m_rows.end(), [this](const Delta &a, const Delta &b) {
+        const auto at = [this](const Delta &x) { const qsizetype i = m_order.indexOf(x.name); return i < 0 ? m_order.size() : i; };
+        return at(a) < at(b);
+    });
+    m_order.clear();
+    for (const Delta &x : m_rows) m_order << x.name;
     const Profile &p = m_store->profile;
     const QString version = p.browser + ' ' + p.version;
     m_newText->setText(m_open < 0 ? "<b>Check</b> searches " + version + " for new settings."
-                       : open ? QString("<b>%1 settings in %2 are not listed yet and may affect privacy.</b> Nothing is changed without a decision:<br>Override: added to its topic with the new value. Ignore: not changed, not listed as new again.").arg(open).arg(version)
+                       : open ? QString("<b>%1 settings in %2 are not listed yet and may affect privacy.</b> Select one or more:<br>Ignore: not listed as new again. Add: placed in its topic with the new value.").arg(open).arg(version)
                               : "No new settings in " + version + (all.isEmpty() ? "." : ". Below: earlier decisions."));
-    QStringList topics;
-    for (const Line &l : m_lines) if (!topics.contains(l.topic)) topics << l.topic;
+    m_decide->setVisible(!m_rows.isEmpty());
+    m_decide->setEnabled(false);
     const QSignalBlocker b(m_new);
     m_new->setRowCount(0);
     m_new->setRowCount(int(m_rows.size()));
+    static const QRegularExpression gap("([._-]|(?<=\\p{Ll})(?=\\p{Lu}))");
     for (int i = 0; i < m_rows.size(); ++i) {
         const Delta &x = m_rows[i];
-        auto *c = new QComboBox, *t = new QComboBox;
-        c->addItems({"Decide ...", "Ignore", "Override"});
-        c->setCurrentIndex(!all.contains(x.name) ? 0 : all[x.name].action == "ignore" ? 1 : 2);
-        t->addItems(topics);
-        t->setCurrentText(x.topic);
-        m_new->setCellWidget(i, 0, c);
-        m_new->setCellWidget(i, 4, t);
-        const QStringList text = {{}, x.name, x.def.left(80), x.value};
-        for (int k : {1, 2, 3}) {
+        const bool done = all.contains(x.name);
+        const QStringList text = {QString(x.name).replace(gap, "\\1\u200b"), !done ? "Undecided" : all[x.name].action == "ignore" ? "Ignored" : "Added", x.def.left(80), x.value, x.topic};      // names may break after a dot
+        for (int k = 0; k < text.size(); ++k) {
             auto *m = new QTableWidgetItem(text[k]);
-            if (k < 3) m->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable), m->setToolTip(k == 1 ? tip(x.name) : x.def);
+            m->setToolTip(k == 0 ? tip(x.name) : k == 2 ? x.def : QString());
+            if (k == 1 && done) { QFont f = m->font(); f.setBold(true), m->setFont(f); }
             m_new->setItem(i, k, m);
         }
-        connect(c, &QComboBox::activated, this, [this, i] { QTimer::singleShot(0, this, [this, i] { decide(i); }); });
-        connect(t, &QComboBox::activated, this, [this, i, c] { if (c->currentIndex() == 2) QTimer::singleShot(0, this, [this, i] { decide(i); }); });
     }
     m_new->resizeColumnsToContents();
+    if (m_small) return m_new->setColumnWidth(0, qMax(170, m_new->viewport()->width() - m_new->columnWidth(1) - 12)), m_new->setColumnWidth(1, m_new->columnWidth(1) + 12), m_text->setText(m_rows.isEmpty() ? QString() : "Select a setting to display its description.");
+    const bool wide = width() >= 680;                                // the name takes two lines where there is little room
+    m_new->setColumnWidth(1, m_new->columnWidth(1) + 12);
     m_new->setColumnWidth(2, qMin(85, m_new->columnWidth(2)));
     m_new->setColumnWidth(3, qBound(80, m_new->columnWidth(3), 100));
-    if (width() >= 680) m_new->setColumnWidth(1, qMax(135, m_new->viewport()->width() - m_new->columnWidth(0) - m_new->columnWidth(2) - m_new->columnWidth(3) - m_new->columnWidth(4)));
+    m_new->setColumnWidth(0, wide ? qMax(150, m_new->viewport()->width() - m_new->columnWidth(1) - m_new->columnWidth(2) - m_new->columnWidth(3) - m_new->columnWidth(4)) : qMax(170, m_new->viewport()->width() - m_new->columnWidth(1)));
     m_text->setText(m_rows.isEmpty() ? QString() : "Select a setting to display its description.");
 }
 
@@ -832,29 +945,39 @@ void Window::describeNew(int r) {
     const Delta &x = m_rows[r];
     m_text->setText("<h3 style='margin:0'>" + x.name + "</h3>" + (x.why.isEmpty() ? QString() : row("Reason for listing", x.why.toHtmlEscaped())) + row("Sends data", "Unknown." + (QUrl(x.def.mid(1, x.def.size() - 2)).host().isEmpty() ? QString() : " It contains the address " + QUrl(x.def.mid(1, x.def.size() - 2)).host().toHtmlEscaped() + "."))
                     + row("Firefox default", plain(x.def).toHtmlEscaped())
-                    + row("Proposed value", x.value.isEmpty() ? "None. A value can be entered in the table." : x.value.toHtmlEscaped()) + words(x.name));
+                    + row("Proposed value", x.value.isEmpty() ? "None. Add asks for a value." : x.value.toHtmlEscaped()) + words(x.name));
 }
 
-void Window::decide(int r) {
-    if (r >= m_new->rowCount()) return;
-    const Delta x = m_rows[r];
-    auto *c = static_cast<QComboBox *>(m_new->cellWidget(r, 0));
-    const int what = c->currentIndex();
-    const QString value = m_new->item(r, 3)->text().trimmed(), to = static_cast<QComboBox *>(m_new->cellWidget(r, 4))->currentText();
-    auto all = Db::decisions();
-    const int before = !all.contains(x.name) ? 0 : all[x.name].action == "ignore" ? 1 : 2;
-    if (what != 2 && m_store->ours(x.name)) { c->setCurrentIndex(before); return say("Revert " + x.name + " first."); }
-    if (what == 2 && !validValue(x.type, value)) {
-        c->setCurrentIndex(before);
-        m_new->setCurrentCell(r, 3);
-        m_new->editItem(m_new->item(r, 3));
-        return say(x.name + " requires a new value: " + (x.type == "bool" ? "true or false." : x.type == "int" ? "a number." : "text in quotation marks, \"\" for empty."));
+QString Window::askValue(const Delta &d, const QString &start) {
+    bool ok = false;
+    if (d.type == "bool") {
+        const QString v = QInputDialog::getItem(this, d.name, "New value. Firefox default: " + d.def, {"true", "false"}, (start.isEmpty() ? d.def : start) == "true" ? 0 : 1, false, &ok);
+        return ok ? v : QString();
     }
-    if (!what) all.remove(x.name);
-    else all[x.name] = {what == 1 ? "ignore" : "override", x.type, x.def, before ? all[x.name].version : m_store->profile.version, value, to, to == x.topic ? x.after : QString()};
-    Db::decide(all);
-    if (what == 2) m_ticks << x.name;
-    else m_ticks.remove(x.name);
-    refresh();
-    say(what == 2 ? x.name + ": added to \"" + to + "\" and selected." : what == 1 ? x.name + ": ignored." : x.name + ": not decided.");
+    for (QString v = start.isEmpty() ? d.def : start;;) {
+        v = QInputDialog::getText(this, d.name, d.type == "int" ? "New value, a number:" : "New value, in quotation marks:", QLineEdit::Normal, v, &ok).trimmed();
+        if (!ok || validValue(d.type, v)) return ok ? v : QString();
+    }
+}
+
+void Window::decide(int what) {
+    auto all = Db::decisions();
+    QStringList done, first;
+    const QModelIndexList rows = m_new->selectionModel()->selectedRows();
+    for (const QModelIndex &i : rows) {
+        const Delta x = m_rows[i.row()];
+        const bool before = all.contains(x.name), again = rows.size() == 1 && before && all[x.name].action == "override";      // several at once: values already set stay
+        if (what != 2 && m_store->ours(x.name)) { first << x.name; continue; }
+        QString value = x.value;
+        if (what == 2 && (again || !validValue(x.type, value))) value = askValue(x, value);      // no proposal, or to be changed
+        if (what == 2 && value.isEmpty()) continue;
+        if (!what) all.remove(x.name);
+        else all[x.name] = {what == 1 ? "ignore" : "override", x.type, x.def, before ? all[x.name].version : m_store->profile.version, value, x.topic, x.after};
+        if (what == 2) m_ticks << x.name;
+        else m_ticks.remove(x.name);
+        done << x.name;
+    }
+    if (!done.isEmpty()) Db::decide(all), refresh();
+    const QString which = done.size() == 1 ? done.first() : QString("%1 settings").arg(done.size());
+    say((done.isEmpty() ? QString() : which + (what == 2 ? ": added and selected. Apply with Override." : what == 1 ? ": ignored." : ": undecided.")) + (first.isEmpty() ? QString() : " Revert first: " + first.join(", ") + "."));
 }

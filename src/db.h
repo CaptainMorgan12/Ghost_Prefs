@@ -33,9 +33,12 @@ struct Db {
         f.commit();
     }
     static QSet<QString> knownNames() {
-        static QSet<QString> s;
-        if (!s.isEmpty()) return s;
-        QFile f(dataFile("known.tsv"));
+        static const QSet<QString> s = names("known.tsv");
+        return s;
+    }
+    static QSet<QString> names(const QString &file) {
+        QSet<QString> s;
+        QFile f(dataFile(file));
         if (f.open(QIODevice::ReadOnly)) for (const QByteArray &l : f.readAll().split('\n')) if (!l.startsWith('#')) s << QString::fromUtf8(l).section('\t', 0, 0);
         return s;
     }
@@ -59,7 +62,7 @@ struct Db {
     }
     static QString source(const QString &name) { return "https://searchfox.org/firefox-release/search?q=" + QString::fromLatin1(QUrl::toPercentEncoding(name)); }
     static QList<Delta> fresh(const QMap<QString, Known> &scan, const QList<Line> &lines, bool all = false) {      // to review: unknown to the list, not decided yet, may concern privacy
-        QSet<QString> seen = knownNames();
+        QSet<QString> seen = knownNames() + names("known-other.tsv");
         for (const Line &l : lines) for (const Setting &s : l.settings) seen << s.name;
         for (const QString &n : decisions().keys()) seen << n;
         QList<Delta> d = scan.isEmpty() ? QList<Delta>() : newSettings(scan, seen, lines);
