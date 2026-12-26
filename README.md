@@ -26,9 +26,9 @@ Firefox sends usage data to Mozilla and shows ads on its start page. Many of the
 
 Firefox already keeps the cookies of every website apart and runs each website in its own process. Ghost_Prefs shows whether this protection is still on. It also makes permissions count only in the container tab where you gave them.
 
-## Why is not everything turned off?
+## Why not everything is turned off
 
-Because some protection breaks websites. These settings are in the list too, but not ticked. The app tells you the reason, and you can override each one by itself. Some examples:
+Some protection breaks websites, or takes away something useful. These settings are in the list too, but not ticked. The app tells you the reason, and you can override each one by itself. Some examples:
 
 | Setting | Why it is not ticked |
 |---|---|
@@ -36,13 +36,13 @@ Because some protection breaks websites. These settings are in the list too, but
 | Video calls (WebRTC) | Video calls in the browser stop working |
 | 3D graphics (WebGL) | Maps, games and 3D pages fail |
 | Strong disguise of your device | Captchas and sign-ins fail on some websites |
-| Google's lists of dangerous websites | They warn you about fake bank pages and malware |
+| Google's lists of dangerous websites | They warn you about fake bank pages and malware, but Firefox contacts Google for them |
 
 ## What stays
 
 - Your passwords, cookies, history and open tabs
 - Firefox Sync and everything else you use
-- The warnings about dangerous websites
+- The warnings about dangerous websites (they use Google, see below)
 
 ## Install
 
@@ -62,6 +62,7 @@ To remove it, press **Revert**, then run `sudo apt remove ghost-prefs`.
 
 - **Want to try it safely first?** Tap the profile at the top, then **Copy**. You get a second Firefox profile to experiment with.
 - **After a Firefox update,** press **Check**. It shows whether your settings still work and what is new.
+- **The warnings about dangerous websites contact Google.** Firefox regularly downloads lists from there. If a page looks suspicious, Google also gets a small part of a fingerprint of its address, not the address itself. For unknown programs you download, Google gets the name, address, size and fingerprint. You can turn both off under **Google** in the app, but then Firefox no longer warns you.
 - **It does not make you invisible.** Websites still see your IP address. This is not a VPN or an ad blocker.
 - **The app itself sends nothing.**
 
