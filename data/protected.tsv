@@ -1,0 +1,10 @@
+# never written by the app, whatever is chosen: pattern, what depends on it, exceptions
+^network\.cookie\.|^privacy\.sanitize|^privacy\.clearOnShutdown|^privacy\.clear(History|SiteData)|^privacy\.partition|^dom\.storage\.	sign-ins and kept cookies	
+^browser\.startup\.(page|homepage)$|^browser\.sessionstore\.|^places\.history	open tabs and history	
+^signon\.rememberSignons	saved passwords	
+^identity\.fxaccounts\.(enabled|auth\.|remote\.|autoconfig\.|contextParam|pairing\.|commands\.|toolbar\.(enabled|defaultVisible))|^identity\.sync\.	Mozilla account and Sync; even the same address written by hand counts for Firefox as "own server" (FxAccountsConfig.isProductionConfig)	
+^services\.sync\.|^webextensions\.storage\.sync\.	Sync: engines, keys, times, what is carried	services.sync.prefs.sync.ghostprefs.choices
+^dom\.push\.(enabled|serverURL|userAgentID)|^webchannel\.	push messages (tab sent from another device), sign-in page talks to Firefox	
+^services\.settings\.server|^browser\.safebrowsing\.provider\.mozilla\.(updateURL|lists)|^extensions\.(blocklist|update)\.	protecting lists and updates	
+^layout\.spellcheckDefault	spell checker, works on the device only (decision of the user)	
+^security\.storage\.encryption\.|^security\.nocertdb$	your whole profile: Mozilla writes that the first one destroys it; the second one makes saved passwords unavailable	

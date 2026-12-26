@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ghost_Prefs
+Comment=Privacy settings for Firefox and its forks
+Exec=ghost-prefs
+Icon=ghost-prefs
+Categories=Network;
+Keywords=privacy;telemetry;browser;

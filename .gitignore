@@ -1,0 +1,4 @@
+/build/
+/shots/
+*.log
+__pycache__/
