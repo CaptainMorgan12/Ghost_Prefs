@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.9 (2026-12-26)
+
+- Changed: recommended are now also "Gaps in the protection of the home network" and "Certificate check at the issuer"
+- Fixed: after a restart of Firefox, the open window still showed settings as waiting
+- Fixed: "Container tabs" was shown as changed in Firefox versions that have them disabled by default
+- Changed: descriptions of 14 optional settings, based on tests with websites
+
 ## 0.3.8 (2026-12-26)
 
 - Added: Override also restores settings that are no longer selected

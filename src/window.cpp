@@ -500,7 +500,7 @@ void Window::show_() {
         QSet<QString> unfolded;
         for (int k = 0; k < m_tree->topLevelItemCount(); ++k) if (m_tree->topLevelItem(k)->isExpanded()) unfolded << m_tree->topLevelItem(k)->data(0, Qt::UserRole).toString();
         m_tree->clear();
-        const char *heads[] = {"Recommended, already on", "Recommended", "Optional", "Manually added"};
+        const char *heads[] = {"Built into Firefox", "Recommended", "Optional", "Manually added"};
         const auto part = [](const Line &l) { return l.shown() ? 0 : l.level == "own" ? 3 : l.tick ? 1 : 2; };
         const auto head = [this](const QString &text) {
             auto *h = new QTreeWidgetItem(m_tree, {text});
@@ -595,7 +595,10 @@ void Window::details() {
         if (page) h += row("Exposed to " + l->to.toLower(), l->data.toHtmlEscaped() + source);
         else if (!l->to.isEmpty() || l->across.isEmpty()) h += row("Sends data", l->source.isEmpty() ? QString("Unknown.") : l->to.isEmpty() ? "No." + source : "Yes, to: " + l->to.toHtmlEscaped() + ".<br>" + l->data.toHtmlEscaped() + source);
         if (!l->across.isEmpty()) h += row("Across websites", l->across.toHtmlEscaped() + (!page && l->to.isEmpty() ? source : QString()));
-        if (l->shown()) h += row("In this profile", stateText(*l, l->settings) == "On" ? "On. No action required." : "<b>Changed.</b> To restore it: Settings, Privacy &amp; Security, Enhanced Tracking Protection, Standard. For single settings: about:config, reset.");
+        if (l->shown()) {
+            const QString t = stateText(*l, l->settings);
+            h += row("In this profile", t == "On" ? "On. No action required." : t == "Off" ? "Off. This is the default of " + m_store->profile.browser + " " + m_store->profile.version + "." + (l->id == "iso-containers" ? " To enable it: Settings, General, Tabs, Enable Container Tabs." : "") : "<b>Changed.</b> To restore it: Settings, Privacy &amp; Security, Enhanced Tracking Protection, Standard. For single settings: about:config, reset.");
+        }
         else if (!l->effect.isEmpty()) h += row("Override", l->effect == "off" ? "Disables this feature." : "Enables this feature.");
         if (!l->risk.isEmpty()) h += row(keep(*l), l->risk.toHtmlEscaped());
     }
@@ -605,7 +608,7 @@ void Window::details() {
         const QString left = can(*l, s) ? QString() : m_store->reason(*l, s);
         QString t = one ? QString() : "<b>" + s.what.section(": ", 0, 0).toHtmlEscaped() + "</b><br>";
         if (child && s.what.contains(": ")) h += row("Effect of Override", s.what.section(": ", 1).toHtmlEscaped());
-        t += s.name + "<br>Firefox default: " + plain(m_store->defaultOf(s)).toHtmlEscaped() + "<br>Now: " + plain(m_store->now(s)).toHtmlEscaped() + (l->shown() ? "" : "<br>Override: ");
+        t += s.name + "<br>Firefox default: " + plain(m_store->defaultOf(s)).toHtmlEscaped() + "<br>Current value: " + plain(m_store->now(s)).toHtmlEscaped() + (l->shown() ? "" : "<br>Override: ");
         if (!l->shown()) t += left.isEmpty() ? plain(s.value).toHtmlEscaped() + (s.write == "once" ? ", set once" : ", set at every start") : "not changed, " + left.toHtmlEscaped();
         h += one ? row("In about:config", t) : (&s == &l->settings.first() ? row(QString("In about:config, %1 settings").arg(l->settings.size()), {}) : QString()) + "<p style='margin:6px 0 0 0'>" + t + "</p>";
         if (one) h += words(s.name);
@@ -672,7 +675,7 @@ void Window::select(int what) {                  // in the list shown (topic, se
 }
 
 QString Window::stateText(const Line &l, const QList<Setting> &list) const {
-    if (l.shown()) return std::all_of(list.begin(), list.end(), [this](const Setting &s) { return m_store->state(s) == St::Already; }) ? "On" : "Changed";
+    if (l.shown()) return std::all_of(list.begin(), list.end(), [this](const Setting &s) { return m_store->state(s) == St::Already; }) ? "On" : std::any_of(list.begin(), list.end(), [this](const Setting &s) { const St x = m_store->state(s); return x != St::Already && x != St::Open; }) ? "Changed" : "Off";      // off by default in this version, or changed by somebody
     const QString now = l.effect == "off" ? "On" : l.effect == "on" ? "Off" : "Default", then = l.effect == "off" ? "Off" : l.effect == "on" ? "On" : "Applied";
     int good = 0, changed = 0, will = 0, open = 0, off = 0, back = 0;
     QString why;
@@ -693,6 +696,7 @@ QString Window::stateText(const Line &l, const QList<Setting> &list) const {
 }
 
 void Window::buttons() {
+    follow();
     profiles();
     const bool ready = m_store && !m_scan && m_busy.isEmpty(), open = ready && m_store->profile.running();
     int ours = 0;
@@ -719,7 +723,7 @@ void Window::buttons() {
         const auto paint = [&](QTreeWidgetItem *x, const QList<Setting> &list) {
             const QString t = stateText(*l, list);
             x->setText(2, t);
-            x->setForeground(2, l->shown() ? QColor(t != "On" ? "#e0533d" : dark ? "#5fd38d" : "#1d7a45") : t.contains(QChar(0x2192)) ? palette().color(QPalette::Link) : m_store->ours(list.first().name) ? QColor(dark ? "#5fd38d" : "#1d7a45") : palette().color(QPalette::PlaceholderText));
+            x->setForeground(2, l->shown() ? (t == "Off" ? palette().color(QPalette::PlaceholderText) : QColor(t != "On" ? "#e0533d" : dark ? "#5fd38d" : "#1d7a45")) : t.contains(QChar(0x2192)) ? palette().color(QPalette::Link) : m_store->ours(list.first().name) ? QColor(dark ? "#5fd38d" : "#1d7a45") : palette().color(QPalette::PlaceholderText));
         };
         paint(i, l->settings);
         for (int c = 0; c < i->childCount(); ++c) paint(i->child(c), {l->settings[c]});
@@ -759,6 +763,23 @@ void Window::buttons() {
     if (t.isEmpty()) t = ours ? "All selected settings are applied." : "Select settings to override.";
     if (waiting && open) t += canRestart() ? " <a href='restart'>Restart " + name + "</a>" : m_said.isEmpty() ? " Restart " + name + " for all changes to take effect." : QString();
     m_info->setText(t);
+}
+
+void Window::follow() {                          // while this window is open: the browser was started or closed, or something else has changed the settings
+    if (!m_store || m_scan || !m_busy.isEmpty() || !m_store->moved()) return;
+    QSet<QString> before;
+    for (const Line &l : m_lines) for (const Setting &s : l.settings) if (m_store->ours(s.name)) before << s.name;
+    m_store->read();
+    bool other = false;
+    for (const Line &l : m_lines) for (const Setting &s : l.settings) {
+        const bool now = m_store->ours(s.name);
+        if (now == before.contains(s.name)) continue;
+        other = true;
+        if (now) m_ticks << s.name;
+        else m_ticks.remove(s.name);
+    }
+    if (other) marks();
+    if (const qint64 pid = m_store->profile.pid(); pid != m_seen) m_seen = pid, m_said.clear();      // "takes effect when restarted" is over
 }
 
 bool Window::canRestart() const {                // is it the program this profile belongs to, so that it can be started again?
@@ -884,7 +905,7 @@ void Window::describeOther(const QString &name) {
     h += row("Mozilla's description", !Db::explain(name).isEmpty() ? Db::explain(name).toHtmlEscaped() : "None. In words: " + QString(name).replace(hump, " ").toLower().toHtmlEscaped() + ".");
     h += row("Reason for not being listed", Db::reason(name).isEmpty() ? "Not reviewed." : Db::reason(name).toHtmlEscaped());
     if (k.def.isEmpty()) h += row("Firefox default", m_store->known().isEmpty() ? "Available after <b>Check</b>." : "None.");
-    else h += row("Firefox default", plain(k.def).toHtmlEscaped()) + row("Now", plain(m_store->now({name, k.type, {}, k.def, {}, {}, {}})).toHtmlEscaped());
+    else h += row("Firefox default", plain(k.def).toHtmlEscaped()) + row("Current value", plain(m_store->now({name, k.type, {}, k.def, {}, {}, {}})).toHtmlEscaped());
     const QString why = protects(name);
     h += row("Override", m_free.contains(name) ? "Select to set another value. The setting then appears under \"Manually added\". The effect is untested." : m_store->known().isEmpty() ? "Available after <b>Check</b>." : "Not changed by this app" + (why.isEmpty() ? QString(".") : ", because of: " + why.toHtmlEscaped() + "."));
     m_text->setText(h + "<p style='margin:8px 0 0 0'><a href='" + Db::source(name) + "'>View in the source code</a></p>");

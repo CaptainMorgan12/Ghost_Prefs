@@ -270,7 +270,14 @@ static QString startTime(const Profile &p) {              // the browser renews 
     return f.exists() ? QString::number(f.lastModified().toMSecsSinceEpoch()) : QString();
 }
 
+QString Store::stamp() const {
+    QString o;
+    for (const char *f : {"/.parentlock", "/prefs.js", "/user.js", "/ghost-prefs/state.json"}) { const QFileInfo i(profile.path + f); o += i.exists() ? QString::number(i.lastModified().toMSecsSinceEpoch()) + ' ' : QString("- "); }
+    return o;
+}
+
 void Store::read() {
+    m_stamp = stamp();
     m_userText = readAll(profile.path + "/user.js");
     m_prefsText = readAll(profile.path + "/prefs.js");
     m_prefs = parsePrefs(m_prefsText);
@@ -282,7 +289,8 @@ void Store::read() {
     m_state = j["settings"].toObject();
     m_madeUser = j["madeUserJs"].toBool();
     m_openSince = j["openSince"].toString();
-    m_waiting = !m_state.isEmpty() && (j["prefsTime"].toString() == QString::number(QFileInfo(profile.path + "/prefs.js").lastModified().toMSecsSinceEpoch()) || (!m_openSince.isEmpty() && m_openSince == startTime(profile)));
+    m_early = QFileInfo(profile.path + "/prefs.js").lastModified() < QFileInfo(profile.path + "/.parentlock").lastModified();
+    m_waiting = !m_state.isEmpty() && (m_openSince.isEmpty() ? j["prefsTime"].toString() == QString::number(QFileInfo(profile.path + "/prefs.js").lastModified().toMSecsSinceEpoch()) : m_openSince == startTime(profile));      // not started since: the browser may write prefs.js long after its start
 }
 
 QString Store::defaultOf(const Setting &s) const { return m_known.contains(s.name) ? m_known[s.name].def : s.def; }
@@ -295,6 +303,7 @@ St Store::state(const Setting &s) const {
     if (ours(s.name)) {
         const QJsonObject o = m_state.value(s.name).toObject();
         if (m_waiting && (o.contains("new") ? o["new"].toBool() : eff != s.value)) return St::Next;      // only what was written since the last start
+        if (m_early && m_block.value(s.name) == s.value) return St::Applied;      // read from user.js at the start, prefs.js is still the old one
         return eff == s.value || (cur.isEmpty() && m_known.isEmpty()) ? St::Applied : St::Changed;   // the browser does not store what equals its default, and before a check we do not know that default
     }
     if (eff == s.value) return St::Already;
@@ -433,7 +442,7 @@ QString Store::override_(const QList<QPair<Line, Setting>> &list, int *done) {
     for (const auto &x : list) if (const QString w = protects(x.second.name); !w.isEmpty() && x.second.write != "show") return x.second.name + " is never written: " + w;
     if (m_userText.isEmpty() && !QFile::exists(profile.path + "/user.js")) m_madeUser = true;
     started();
-    m_openSince = open ? startTime(profile) : QString();
+    m_openSince = startTime(profile);
     QByteArray prefs = m_prefsText;
     for (const auto &x : list) {
         const Setting &s = x.second;
@@ -474,7 +483,6 @@ void Store::settle() {
         m_block.remove(n);
         m_state.remove(n);
     }
-    m_openSince.clear();
     save(withBlock(m_userText, m_block), prefs, waiting);
 }
 
@@ -497,7 +505,7 @@ QString Store::revert(const QStringList &names, int *done, QStringList *kept) {
     }
     read();
     started();
-    if (open) m_openSince = startTime(profile);
+    m_openSince = startTime(profile);
     QByteArray prefs = m_prefsText;
     Prefs defaults;
     for (const Line &l : m_lines) for (const Setting &s : l.settings) defaults[s.name] = defaultOf(s);

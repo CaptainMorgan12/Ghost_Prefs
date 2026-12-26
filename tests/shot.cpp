@@ -178,7 +178,15 @@ int main(int argc, char **argv) {
         wrong(!button("Override")->isEnabled() || !info->text().contains("restore"), "no longer selected: Override restores it"), shot("1-leaving");
         press("Override"), say("one no longer selected"), wrong(user() == all || user().isEmpty() || item("studies")->checkState(0) != Qt::Unchecked, "restored while the browser is open");
         item("studies")->setCheckState(0, Qt::Checked), app.processEvents(), press("Override"), wrong(user() != all, "and applied again, still without a restart");
-        press("Revert"), say("revert while open"), wrong(!user().isEmpty() || !tree->isEnabled(), "all of this session taken back");
+        for (int k = 0; k < 2; ++k) {                                // the browser is started again while this window stays open
+            hold.kill(), hold.waitForFinished();
+            if (k) QThread::msleep(20), app.processEvents();
+            hold.start("python3", {"-c", "import fcntl,sys,time; f=open(sys.argv[1],'w'); fcntl.lockf(f,fcntl.LOCK_EX); print('held',flush=True); time.sleep(60)", dir + "/.parentlock"}), hold.waitForReadyRead(5000);
+            for (QElapsedTimer t = [] { QElapsedTimer x; x.start(); return x; }(); t.elapsed() < 2600;) app.processEvents(QEventLoop::AllEvents, 100);
+            wrong(info->text().contains("waiting") || info->text().contains("They take"), "started again: nothing waits any more, without opening this window anew");
+            if (!k) item("studies")->setCheckState(0, Qt::Unchecked), app.processEvents(), press("Override"), wrong(!info->text().contains("restored"), "restored"), item("studies")->setCheckState(0, Qt::Checked), app.processEvents(), press("Override");
+        }
+        say("started again"), press("Revert"), say("revert while open"), wrong(user() == all || !tree->isEnabled(), "all of this session taken back");
         hold.kill(), hold.waitForFinished();
         press("Select recommended"), press("Override"), wrong(!QFile::exists(dir + "/user.js"), "closed: override");
         press("Revert"), say("closed, revert"), wrong(QFile::exists(dir + "/user.js"), "closed: revert");

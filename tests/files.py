@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """files.py <ghost-prefs>: override and revert on made-up profiles, without a browser. Needs GHOST_PREFS_DATA or an installed list."""
-import fcntl, os, re, shutil, subprocess, sys, tempfile
+import fcntl, os, re, shutil, subprocess, sys, tempfile, time
 exe = os.path.abspath(sys.argv[1]); os.environ.setdefault('GHOST_PREFS_DATA', os.path.abspath(os.path.dirname(__file__) + '/../data'))
 L = [l.rstrip('\n').split('\t') for l in open(os.environ['GHOST_PREFS_DATA'] + '/settings.tsv') if not l.startswith('#')]
 D = {l[6]: l[10] for l in L}; V = {l[6]: l[8] for l in L}; W = {l[6]: l[9] for l in L}
@@ -119,4 +119,12 @@ own = 'user_pref("browser.download.useDownloadDir", true);\n'
 p = P('', own); before = p.both(); p.run('--override', 'ask-downloads'); p.start(); p.start(); st = p.state()
 ok('a line of the own user.js says otherwise: ours holds at every start, the own line stays', st['browser.download.useDownloadDir'] == 'applied' and 'useDownloadDir", false' in p.read('prefs.js') and p.read('user.js').startswith(own), p.both())
 p.run('--revert'); ok('and revert leaves the own line only', p.read('user.js') == own and 'useDownloadDir' not in p.read('prefs.js'), p.both()); p.end()
+def begin(p): time.sleep(0.02); f = open(p.d + '/.parentlock', 'w'); fcntl.lockf(f, fcntl.LOCK_EX); return f      # started, prefs.js not written yet
+for how in ('closed', 'open'):
+    p = P('user_pref("permissions.default.geo", 1);\n'); f = begin(p)
+    if how == 'closed': f.close()
+    p.run('--override', '--force', 'permissions.default.geo', 'telemetry'); st = p.state(); a = {st[n] for n in ('permissions.default.geo', 'datareporting.usage.uploadEnabled')}
+    if how == 'open': f.close()
+    f = begin(p); st = p.state(); b = {st[n] for n in ('permissions.default.geo', 'datareporting.usage.uploadEnabled')}; f.close()
+    ok('written while %s, started again, prefs.js still old: applied, nothing waits' % how, a == {'next start'} and b == {'applied'}, (a, b)); p.end()
 print('RESULT', 'PASS' if not bad else '%d BAD' % bad); sys.exit(bool(bad))

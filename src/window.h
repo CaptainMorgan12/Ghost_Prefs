@@ -149,6 +149,8 @@ private:
     QStringList leaving() const;
     QString done(int applied, int restored) const;
     bool canRestart() const;
+    void follow();
+    qint64 m_seen = 0;                          // the browser seen last
     void restart(bool on);
     void check();
     void checked(const QString &error);

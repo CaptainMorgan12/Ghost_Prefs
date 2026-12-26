@@ -36,6 +36,7 @@ class Store {                                  // one profile: reads it, overrid
 public:
     Store(const Profile &p, const QList<Line> &lines);
     void read();
+    bool moved() const { return m_stamp != stamp(); }      // the browser or somebody else has written since the last read(), or it was started
     St state(const Setting &s) const;
     bool needs(const Setting &s, bool again) const;      // is there something to write? again: chosen anew although it was changed later
     bool untouchable(const Setting &s) const;  // a service in use that is never changed, also not by hand
@@ -65,9 +66,11 @@ private:
     Prefs m_prefs, m_own, m_block, m_effective;
     QJsonObject m_state;                       // name -> {value, write, old}
     QMap<QString, Known> m_known;
-    bool m_waiting = false, m_madeUser = false;
+    bool m_waiting = false, m_madeUser = false, m_early = false;      // early: started, but prefs.js not written since
     void started();                            // the browser was started since the last change: nothing is new any more
-    QString m_openSince;                       // the browser was open when we wrote: time of that start
+    QString stamp() const;
+    QString m_stamp;
+    QString m_openSince;                       // time of the last start of the browser when we wrote
 };
 
 struct Delta { QString name, type, def, why, value, topic, after; int score; };   // value: proposed override, empty = none known; after: line it belongs to

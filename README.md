@@ -32,6 +32,8 @@ Changes can be made while Firefox is open, any number of times. They take effect
 - AI features and speech recognition
 - Access to battery status, motion sensors and game controllers
 - Mozilla account and Sync, if not in use
+- Requests to certificate issuers about visited websites
+- Access of websites to the home network without a question
 
 ## Not changed
 
@@ -100,7 +102,7 @@ Removal: **Revert**, then `sudo apt remove ghost-prefs`.
 | Based on | Firefox ESR 153.8 |
 | Settings in this version | about 5,700, all scanned for privacy-related keywords |
 | Listed | 237 settings in 127 entries |
-| Recommended | 76 settings |
+| Recommended | 80 settings |
 | Sources | Mozilla's documentation and source code, arkenfox, Betterfox, LibreWolf and other public lists |
 
 ## Test status
@@ -110,7 +112,8 @@ Tested with Firefox ESR 153 on Debian:
 - **Telemetry:** with the recommended settings, Firefox contacted no report server in two sessions of 12 and 7 minutes, including shutdown.
 - **Start page:** no ads, articles or weather. A few old pictures may still load at the first start after Override.
 - **Revert:** the previous values are restored. Tested for each entry.
-- **Sign-ins and captchas:** no change.
+- **Contacts:** within 150 seconds after the start, an untouched Firefox contacted 23 servers, with the recommended settings 11.
+- **Websites:** no difference on 49 websites and 5 captcha pages, compared with an untouched Firefox. Sign-in and captcha pages were opened, not used.
 - **Packages:** version 0.3.5 was installed, started and removed on clean systems with Debian 12, 13 and forky, Ubuntu 24.04 and 26.04, and FuriOS (ARM systems emulated). Version 0.3.6 was also installed and used on a phone with FuriOS.
 
 Not tested yet: other Firefox versions, forks, Flatpak and Snap. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
