@@ -73,7 +73,7 @@ struct Db {
             if (i->action != "override") continue;
             Line x;
             x.id = "own:" + i.key(), x.topic = i->topic, x.title = i.key(), x.level = "own", x.tick = true;
-            x.benefit = "Manually added." + (i->version.isEmpty() ? QString() : " New in version " + i->version + "."), x.risk = "Nobody has tested it yet.";
+            x.benefit = "Manually added." + (i->version.isEmpty() ? QString() : " New in version " + i->version + "."), x.risk = "The effect is untested.";
             x.settings << Setting{i.key(), i->type, i->value, i->def, "fixed", {}, i.key()};
             qsizetype at = -1;
             for (qsizetype k = 0; k < l.size(); ++k) if (l[k].id == i->after || (l[k].topic == i->topic && (at < 0 || l[at].id != i->after))) at = k;

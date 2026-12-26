@@ -37,6 +37,7 @@ public:
     Store(const Profile &p, const QList<Line> &lines);
     void read();
     St state(const Setting &s) const;
+    bool untouchable(const Setting &s) const;  // a service in use that is never changed, also not by hand
     QString reason(const Line &l, const Setting &s) const;   // why it is left out, empty = nothing against it
     bool ours(const QString &name) const { return m_state.contains(name); }
     QString override_(const QList<QPair<Line, Setting>> &list, int *done);      // browser open: everything into user.js, used at its next start

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(ghost-prefs VERSION 0.3.3 LANGUAGES CXX)
+project(ghost-prefs VERSION 0.3.4 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -32,5 +32,5 @@ set(CPACK_DEBIAN_PACKAGE_MAINTAINER "CaptainMorgan12 <CaptainMorgan12@users.nore
 set(CPACK_DEBIAN_PACKAGE_SECTION web)
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Privacy settings for Firefox and its forks")
-set(CPACK_DEBIAN_PACKAGE_DESCRIPTION "Overrides settings of a Firefox profile with sane, private values and takes them back,\n by topic or one by one. Checks with the browser itself what is in use and what is new.")
+set(CPACK_DEBIAN_PACKAGE_DESCRIPTION "Overrides settings of a Firefox profile with private values and restores them,\n by topic or one by one. Checks with the browser itself what is in use and what is new.")
 include(CPack)

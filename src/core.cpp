@@ -299,7 +299,8 @@ St Store::state(const Setting &s) const {
     return cur.isEmpty() || cur == def || s.inuse == "self" ? St::Open : St::Yours;   // "self": the browser writes this value itself
 }
 
-bool Store::inUse(const QString &k) const {
+bool Store::inUse(const QString &service) const {
+    const QString k = QString(service).remove('!');
     auto v = [this](const char *n) { return m_prefs.value(n); };
     auto set = [&](const char *n) { const QString x = v(n); return !x.isEmpty() && x != "\"\"" && x != "false" && x != "0"; };
     auto ai = [&](const char *n) { return m_prefs.value(QString("browser.ai.control.") + n) == "\"enabled\""; };
@@ -326,13 +327,15 @@ QStringList Store::services() const {
     return o;
 }
 
+bool Store::untouchable(const Setting &s) const { return s.inuse.endsWith('!') && !ours(s.name) && inUse(s.inuse); }
+
 QString Store::reason(const Line &, const Setting &s) const {
     const St t = state(s);
     if (t == St::Missing) return "not in this version of the browser";
     if (s.write == "show") return "part of the browser, only shown here";
     if (t == St::Locked) return "fixed by the system";
     if (!ours(s.name) && !s.inuse.isEmpty() && inUse(s.inuse))
-        for (const auto &x : SERVICES) if (x.first == s.inuse) return "you use: " + x.second;
+        for (const auto &x : SERVICES) if (x.first == QString(s.inuse).remove('!')) return "in use: " + x.second;
     if (t == St::Yours) return "set manually: " + m_prefs.value(s.name);
     return {};
 }
@@ -407,9 +410,10 @@ QString Store::override_(const QList<QPair<Line, Setting>> &list, int *done) {
     std::unique_ptr<ProfileLock> lock;
     if (!open) {
         lock = std::make_unique<ProfileLock>(profile.path);
-        if (!lock->held) return "The browser has just been opened, try again.";
+        if (!lock->held) return "The browser was opened in the meantime. Repeat the action.";
     }
     read();
+    for (const auto &x : list) if (untouchable(x.second)) return x.second.name + " is not changed while it is in use.";
     for (const auto &x : list) if (const QString w = protects(x.second.name); !w.isEmpty() && x.second.write != "show") return x.second.name + " is never written: " + w;
     if (m_userText.isEmpty() && !QFile::exists(profile.path + "/user.js")) m_madeUser = true;
     m_openSince = open ? startTime(profile) : QString();

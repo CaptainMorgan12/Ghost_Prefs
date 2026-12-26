@@ -156,7 +156,7 @@ int main(int argc, char **argv) {
         QStringList names;
         for (auto *a : w.findChildren<QAction *>()) if (names << a->text(); a->text() == "About") a->trigger();
         if (!names.contains("Report a bug")) ++bad, QTextStream(stdout) << "BAD menu\n";
-        if (!text.contains("Ghost_Prefs/issues/new") || !text.contains(QRegularExpression("Of its 5\\d{3} settings"))) ++bad, QTextStream(stdout) << "BAD about: " << text << '\n';
+        if (!text.contains("Ghost_Prefs/issues/new") || !text.contains(QRegularExpression("with 5\\d{3} settings"))) ++bad, QTextStream(stdout) << "BAD about: " << text << '\n';
     }
     const auto answer = [&](const QString &choice) {  // the question that appears when the browser is open
         QTimer::singleShot(300, &app, [&, choice] {

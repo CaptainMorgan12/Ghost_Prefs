@@ -5,7 +5,7 @@ static QString row(const QString &a, const QString &b) { return "<p style='margi
 
 static QString words(const QString &name) {            // the link opens the browser, only on a tap
     const QString t = Db::explain(name);
-    return (t.isEmpty() ? QString() : row("Mozilla's description", t.toHtmlEscaped())) + QString("<p style='margin:8px 0 0 0'><a href='%1'>Look it up in the source code</a></p>").arg(Db::source(name));
+    return (t.isEmpty() ? QString() : row("Mozilla's description", t.toHtmlEscaped())) + QString("<p style='margin:8px 0 0 0'><a href='%1'>View in the source code</a></p>").arg(Db::source(name));
 }
 
 static QString plain(const QString &v) { return v.isEmpty() ? "not set" : v == "\"\"" ? "empty" : v.size() > 60 ? v.left(57) + "..." : v; }
@@ -60,7 +60,7 @@ Window::Window() {
     m_delete = new QPushButton("Delete copy");
     m_folder = new QPushButton("Folder");
     m_start->setToolTip("Starts the browser with this profile");
-    m_copy->setToolTip("Makes a copy to try things out. The original stays as it is.");
+    m_copy->setToolTip("Creates a copy for testing. The original is not changed.");
     m_panel = new QWidget;
     auto *pv = new QVBoxLayout(m_panel);
     pv->setContentsMargins(0, 0, 0, 0);
@@ -74,7 +74,7 @@ Window::Window() {
 
     m_search = new QLineEdit;
     m_search->setObjectName("search");
-    m_search->setPlaceholderText("Search all settings, for example: crash report");
+    m_search->setPlaceholderText("Search by name or description, for example: crash report");
     m_search->setClearButtonEnabled(true);
     m_search->setMinimumHeight(42);
     m_topics = new QListWidget;
@@ -116,7 +116,7 @@ Window::Window() {
     lv->setContentsMargins(0, 0, 0, 0);
     lv->addWidget(m_pick);
     m_new = new QTableWidget(0, 5);
-    m_new->setHorizontalHeaderLabels({"Your decision", "New setting", "Default", "New value", "Topic"});
+    m_new->setHorizontalHeaderLabels({"Decision", "New setting", "Default", "New value", "Topic"});
     m_new->verticalHeader()->hide();
     m_new->setTextElideMode(Qt::ElideMiddle);
     m_new->setWordWrap(false);
@@ -152,7 +152,7 @@ Window::Window() {
     m_check = new QPushButton("Check");
     m_revert = new QPushButton("Revert");
     m_apply = new QPushButton("Override");
-    m_check->setToolTip("Reads the settings the browser really uses and looks for new ones");
+    m_check->setToolTip("Reads the settings in effect from the browser and detects new ones");
     auto *h = new QHBoxLayout;
     for (QPushButton *b : {m_check, m_revert, m_apply}) b->setMinimumHeight(42), h->addWidget(b);
     v->addWidget(m_head);
@@ -247,14 +247,14 @@ void Window::copy() {
         m_busy.clear();
         if (!result->first.isEmpty()) return say(result->first.toHtmlEscaped());
         find(result->second);
-        say("Copy made, not signed in to Sync. Press Override, then Start, and try your websites. If all is well, do the same with the original and delete the copy.");
+        say("Copy created, not signed in to Sync. Apply the settings with Override and open the copy with Start. After a successful test, apply them to the original and delete the copy.");
     });
     t->start();
 }
 
 void Window::remove() {
     const Profile p = m_profiles[m_at];
-    if (QMessageBox::question(this, "Delete copy", p.name + "\n" + p.path + "\n\nMove this copy to the trash? The original stays as it is.", QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+    if (QMessageBox::question(this, "Delete copy", p.name + "\n" + p.path + "\n\nMove this copy to the trash? The original is not changed.", QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
     const QString e = removeCopy(p);
     find({});
     say(e.isEmpty() ? "Copy moved to the trash." : e.toHtmlEscaped());
@@ -278,7 +278,7 @@ void Window::load() {
     m_forced.clear();
     if (m_at < 0 || m_lines.isEmpty()) {
         m_store.reset();
-        m_text->setText(m_lines.isEmpty() ? "The list of settings was not found." : "No browser profile found. Start your browser once, then open this app again.");
+        m_text->setText(m_lines.isEmpty() ? "The list of settings was not found." : "No browser profile found. Start the browser once, then reopen this app.");
         return buttons();
     }
     const Profile p = m_profiles[m_at];
@@ -300,7 +300,7 @@ const Line *Window::line(QTreeWidgetItem *i) const {
 
 bool Window::can(const Line &l, const Setting &s) const {
     const St x = m_store->state(s);
-    return !l.shown() && (m_store->reason(l, s).isEmpty() || (m_forced.contains(s.name) && x != St::Missing && x != St::Locked));
+    return !l.shown() && (m_store->reason(l, s).isEmpty() || (m_forced.contains(s.name) && x != St::Missing && x != St::Locked && !m_store->untouchable(s)));
 }
 
 QList<QPair<Line, Setting>> Window::chosen() const {
@@ -385,7 +385,7 @@ void Window::show_() {
         QSet<QString> unfolded;
         for (int k = 0; k < m_tree->topLevelItemCount(); ++k) if (m_tree->topLevelItem(k)->isExpanded()) unfolded << m_tree->topLevelItem(k)->data(0, Qt::UserRole).toString();
         m_tree->clear();
-        const char *heads[] = {"Recommended, already on", "Recommended", "Your choice", "Manually added"};
+        const char *heads[] = {"Recommended, already on", "Recommended", "Optional", "Manually added"};
         const auto part = [](const Line &l) { return l.shown() ? 0 : l.level == "own" ? 3 : l.tick ? 1 : 2; };
         const auto head = [this](const QString &text) {
             auto *h = new QTreeWidgetItem(m_tree, {text});
@@ -424,7 +424,7 @@ void Window::show_() {
         };
         if (searching()) {                                               // best first
             const qsizetype n = m_found.size() + m_foundOthers.size();
-            head(!n ? "Nothing found" : QString("%1 found").arg(n));
+            head(!n ? "No results" : QString("%1 %2").arg(n).arg(n == 1 ? "result" : "results"));
             for (const QString &id : m_found) for (const Line &l : m_lines) if (l.id == id) add(l);
             for (const QString &id : m_foundOthers) other(id);
             m_tree->setCurrentItem(m_tree->topLevelItem(n ? 1 : 0));
@@ -463,21 +463,21 @@ void Window::marks() {
     }
 }
 
-static QString keep(const Line &l) { return l.effect == "off" ? "Why you may want to leave it on" : l.effect == "on" ? "Why you may want to leave it off" : "Note"; }
+static QString keep(const Line &l) { return l.effect == "off" ? "Reason to keep it enabled" : l.effect == "on" ? "Reason to keep it disabled" : "Note"; }
 
 void Window::details() {
     QTreeWidgetItem *i = m_tree->currentItem();
     const Line *l = line(i);
     if (const QString id = i ? i->data(0, Qt::UserRole).toString() : QString(); id.startsWith('*')) return describeOther(id.mid(1));
-    if (!l) return m_text->setText(searching() && m_found.isEmpty() && m_foundOthers.isEmpty() ? "No setting contains all these words. Try fewer words, or another one." : "Tap a setting to see what it does.");
+    if (!l) return m_text->setText(searching() && m_found.isEmpty() && m_foundOthers.isEmpty() ? "No setting contains all of these words." : "Select a setting to display its description.");
     const bool child = i->parent(), one = child || l->settings.size() == 1;
     QString h = "<h3 style='margin:0'>" + (child ? i->text(0) : l->title).toHtmlEscaped() + "</h3>";
     if (child) h += "<p style='margin:4px 0 0 0'>Part of: " + l->title.toHtmlEscaped() + "</p>";
     else {
-        h += row("What it does", l->benefit.toHtmlEscaped());
-        h += row("Sends data", (l->source.isEmpty() ? QString("Not known.") : l->to.isEmpty() ? "No. It stays on your device." : "Yes, to: " + l->to + ".") + (l->data.isEmpty() ? "" : "<br>" + l->data.toHtmlEscaped()) + (l->source.isEmpty() ? "" : "<br><small>Known from: " + l->source.toHtmlEscaped() + "</small>"));
-        if (l->shown()) h += row("In this profile", stateText(*l, l->settings) == "On" ? "On. Nothing to do." : "<b>Changed.</b> To turn it on again: Settings, Privacy &amp; Security, Enhanced Tracking Protection, Standard. For single settings: about:config, reset.");
-        else if (!l->effect.isEmpty()) h += row("Override", l->effect == "off" ? "Turns it off." : "Turns it on.");
+        h += row("Description", l->benefit.toHtmlEscaped());
+        h += row("Sends data", (l->source.isEmpty() ? QString("Unknown.") : l->to.isEmpty() ? "No. It stays on the device." : "Yes, to: " + l->to + ".") + (l->data.isEmpty() ? "" : "<br>" + l->data.toHtmlEscaped()) + (l->source.isEmpty() ? "" : "<br><small>Source: " + l->source.toHtmlEscaped() + "</small>"));
+        if (l->shown()) h += row("In this profile", stateText(*l, l->settings) == "On" ? "On. No action required." : "<b>Changed.</b> To restore it: Settings, Privacy &amp; Security, Enhanced Tracking Protection, Standard. For single settings: about:config, reset.");
+        else if (!l->effect.isEmpty()) h += row("Override", l->effect == "off" ? "Disables this feature." : "Enables this feature.");
         if (!l->risk.isEmpty()) h += row(keep(*l), l->risk.toHtmlEscaped());
     }
     for (const Setting &s : l->settings) {
@@ -510,7 +510,7 @@ void Window::ticked(QTreeWidgetItem *i) {
     bool mine = false;
     for (const Setting &s : l->settings) mine = mine || m_store->ours(s.name) || m_ticks.contains(s.name);
     const bool sure = !on || l->level != "red" || mine
-        || QMessageBox::question(this, l->title, keep(*l) + ":\n\n" + l->risk + "\n\nSelect it anyway?", QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
+        || QMessageBox::question(this, l->title, keep(*l) + ":\n\n" + l->risk + "\n\nSelect anyway?", QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
     if (sure)
         for (const Setting &s : l->settings) {
             if (child && s.name != i->data(0, Qt::UserRole).toString()) continue;
@@ -532,7 +532,7 @@ void Window::select(int what) {                  // in the list shown (topic, se
     if (what == 2) for (const Line &l : m_lines) if (here(l) && l.level == "red") careful << "\u2022 " + l.title + ": " + l.risk;
     bool red = false;
     if (!careful.isEmpty()) {
-        const auto a = QMessageBox::question(this, "Select all", "Reasons to leave these as they are:\n\n" + careful.join("\n\n") + "\n\nSelect these too?", QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, QMessageBox::No);
+        const auto a = QMessageBox::question(this, "Select all", "Reasons to keep the current state:\n\n" + careful.join("\n\n") + "\n\nInclude these settings?", QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, QMessageBox::No);
         if (a == QMessageBox::Cancel) return;
         red = a == QMessageBox::Yes;
     }
@@ -623,12 +623,12 @@ void Window::buttons() {
         m_topics->item(k)->setText(QString("%1  %2/%3").arg(t.isEmpty() ? "All topics" : t).arg(on).arg(all));
     }
     if (!m_busy.isEmpty()) return m_info->setText(m_busy);
-    if (m_waiting && m_restart) return m_info->setText("<b>Now close " + m_store->profile.browser + " with Ctrl+Q.</b> " + (m_waiting == 1 ? "The settings are applied" : "The settings are reverted") + ", and it opens again with your tabs.");      // only the browser itself can close without losing anything
-    if (m_waiting) return m_info->setText("<b>Now close " + m_store->profile.browser + ".</b> " + (m_waiting == 1 ? QString("%1 settings are applied").arg(n) : QString("%1 settings are reverted").arg(ours)) + " as soon as it is closed.");
+    if (m_waiting && m_restart) return m_info->setText("<b>Close " + m_store->profile.browser + " with Ctrl+Q.</b> " + (m_waiting == 1 ? "The settings are then applied" : "The old settings are then restored") + ", and " + m_store->profile.browser + " reopens with its tabs.");      // only the browser itself can close without losing anything
+    if (m_waiting) return m_info->setText("<b>Close " + m_store->profile.browser + ".</b> " + (m_waiting == 1 ? QString("%1 settings are then applied.").arg(n) : QString("%1 old settings are then restored.").arg(ours)));
     if (m_scan) return m_info->setText("Checking " + m_store->profile.browser + " ...");
     int waiting = 0;
     for (const Line &l : m_lines) for (const Setting &s : l.settings) waiting += m_store->state(s) == St::Next;
-    m_info->setText((!m_said.isEmpty() ? m_said : n ? QString("Override will change %1 settings.").arg(n) : waiting ? QString(open ? "%1 settings are applied. <b>Restart %2 for them to take effect.</b>" : "%1 settings are applied to this profile. They take effect when you start %2 with it.").arg(waiting).arg(m_store->profile.browser) : "Nothing to change.") );
+    m_info->setText((!m_said.isEmpty() ? m_said : n ? QString("Override will change %1 settings.").arg(n) : waiting ? QString(open ? "%1 settings are applied. <b>Restart %2 for them to take effect.</b>" : "%1 settings are applied to this profile. They take effect when %2 is started with it.").arg(waiting).arg(m_store->profile.browser) : "No changes pending.") );
 }
 
 void Window::press(int what) {                   // the browser keeps its settings in memory while it is open and writes them back when it closes
@@ -663,14 +663,14 @@ void Window::finish(int what) {
     const Profile p = m_store->profile;
     m_store->keepTabs();
     const QString said = m_said.section(" They take effect", 0, 0);
-    say(said + (launch(p.exe, p.standard ? QStringList() : QStringList{"--no-remote", "--profile", p.path}) ? " " + p.browser + " is starting again." : " Please start " + p.browser + "."));
+    say(said + (launch(p.exe, p.standard ? QStringList() : QStringList{"--no-remote", "--profile", p.path}) ? " " + p.browser + " is restarting." : " Start " + p.browser + "."));
 }
 
 void Window::apply() {
     int n = 0;
     const QString e = m_store->override_(chosen(), &n);
     show_();
-    say(e.isEmpty() ? QString("%1 settings applied. They take effect when you %2 %3.").arg(n).arg(m_store->profile.running() ? "restart" : "start", m_store->profile.browser) : e.toHtmlEscaped());
+    say(e.isEmpty() ? QString("%1 settings applied. They take effect when %2 is %3.").arg(n).arg(m_store->profile.browser, m_store->profile.running() ? "restarted" : "started") : e.toHtmlEscaped());
 }
 
 void Window::revert() {
@@ -679,7 +679,7 @@ void Window::revert() {
     int n = 0;
     const QString e = m_store->revert(names, &n, &kept);
     show_();
-    say(!e.isEmpty() ? e.toHtmlEscaped() : QString("%1 settings reverted.").arg(n) + (kept.isEmpty() ? "" : " Not reverted, you changed them later: " + kept.join(", ").toHtmlEscaped()));
+    say(!e.isEmpty() ? e.toHtmlEscaped() : QString("%1 old settings restored.").arg(n) + (kept.isEmpty() ? "" : " Not restored, because changed later: " + kept.join(", ").toHtmlEscaped()));
 }
 
 void Window::check() {
@@ -703,7 +703,7 @@ void Window::checked(const QString &error) {
     QString t = QString("%1 %2: ").arg(m_store->profile.browser, scan->version);
     t += !ours ? "no settings applied yet" : bad.isEmpty() ? QString("all %1 applied settings are in effect").arg(ours) : QString("%1 of %2 applied settings are in effect. Not in effect: %3").arg(ours - bad.size()).arg(ours).arg(bad.join(", ").toHtmlEscaped());
     if (!fresh.isEmpty()) m_topics->setCurrentRow(0);
-    say(t + (fresh.isEmpty() ? QString(". No new settings among %1.").arg(scan->known.size()) : QString(". <b>%1 new settings: please decide.</b>").arg(fresh.size())));
+    say(t + (fresh.isEmpty() ? QString(". No new settings among %1.").arg(scan->known.size()) : QString(". <b>%1 new settings: decision required.</b>").arg(fresh.size())));
 }
 
 void Window::refresh() {
@@ -738,12 +738,12 @@ void Window::describeOther(const QString &name) {
     static const QRegularExpression hump("(?<=\\p{Ll})(?=\\p{Lu})|[._-]+");
     QString h = "<h3 style='margin:0'>" + name.toHtmlEscaped() + "</h3>";
     h += row("Mozilla's description", !Db::explain(name).isEmpty() ? Db::explain(name).toHtmlEscaped() : "None. In words: " + QString(name).replace(hump, " ").toLower().toHtmlEscaped() + ".");
-    h += row("Why it is not on the list", Db::reason(name).isEmpty() ? "Not reviewed." : Db::reason(name).toHtmlEscaped());
-    if (k.def.isEmpty()) h += row("Firefox default", m_store->known().isEmpty() ? "Press <b>Check</b> to see it." : "None.");
+    h += row("Reason for not being listed", Db::reason(name).isEmpty() ? "Not reviewed." : Db::reason(name).toHtmlEscaped());
+    if (k.def.isEmpty()) h += row("Firefox default", m_store->known().isEmpty() ? "Available after <b>Check</b>." : "None.");
     else h += row("Firefox default", plain(k.def).toHtmlEscaped()) + row("Now", plain(m_store->now({name, k.type, {}, k.def, {}, {}, {}})).toHtmlEscaped());
     const QString why = protects(name);
-    h += row("Override", m_free.contains(name) ? "Tick it to set another value. It then appears under \"Manually added\". Nobody has tested what happens." : m_store->known().isEmpty() ? "Press <b>Check</b> first." : "Not changed by this app" + (why.isEmpty() ? QString(".") : ", because of: " + why.toHtmlEscaped() + "."));
-    m_text->setText(h + "<p style='margin:8px 0 0 0'><a href='" + Db::source(name) + "'>Look it up in the source code</a></p>");
+    h += row("Override", m_free.contains(name) ? "Select to set another value. The setting then appears under \"Manually added\". The effect is untested." : m_store->known().isEmpty() ? "Available after <b>Check</b>." : "Not changed by this app" + (why.isEmpty() ? QString(".") : ", because of: " + why.toHtmlEscaped() + "."));
+    m_text->setText(h + "<p style='margin:8px 0 0 0'><a href='" + Db::source(name) + "'>View in the source code</a></p>");
     mark();
 }
 
@@ -769,9 +769,9 @@ void Window::about() {
     int all = 0, ticked = 0;
     for (const Line &l : m_lines) all += int(l.settings.size()), ticked += l.tick ? int(l.settings.size()) : 0;
     QMessageBox q(QMessageBox::NoIcon, "About", "<h3 style='margin:0'>Ghost_Prefs " VERSION "</h3>Privacy settings for Firefox and its forks", QMessageBox::Close, this);
-    q.setInformativeText(QString("<p>The list was made with Firefox ESR 153. Of its %1 settings, it covers %2 in %3 entries; %4 are recommended.</p>"
+    q.setInformativeText(QString("<p>Based on Firefox ESR 153 with %1 settings. The list covers %2 of them in %3 entries; %4 are recommended.</p>"
                                  "<p><a href='%5'>Project page and help</a><br><a href='%5/issues/new'>Report a bug or a missing setting</a></p>"
-                                 "<p><small>The links open in your browser. The app itself sends nothing.<br>MIT licence, without guarantee. Not affiliated with Mozilla.</small></p>")
+                                 "<p><small>Links open in the browser. The app sends no data.<br>MIT licence, no warranty. Not affiliated with Mozilla.</small></p>")
                              .arg(Db::knownNames().size()).arg(all).arg(m_lines.size()).arg(ticked).arg(HOME));
     q.setTextInteractionFlags(Qt::TextBrowserInteraction);
     q.exec();
@@ -783,13 +783,13 @@ void Window::showNew() {
     const int others = int(m_rows.size()) - qMax(0, m_open), open = qMax(0, m_open);
     if (!m_others->isChecked()) m_rows = m_rows.mid(0, open);
     m_others->setVisible(others > 0);
-    m_others->setText(QString("Also show %1 other new settings, probably unrelated to privacy").arg(others));
+    m_others->setText(QString("Show %1 other new settings, probably unrelated to privacy").arg(others));
     for (auto i = all.begin(); i != all.end(); ++i) m_rows << Delta{i.key(), i->type, i->def, {}, i->value, i->topic, i->after, 0};
     const Profile &p = m_store->profile;
     const QString version = p.browser + ' ' + p.version;
-    m_newText->setText(m_open < 0 ? "Press <b>Check</b> to look for new settings in " + version + "."
-                       : open ? QString("<b>%1 settings in %2 are not on the list yet and may affect your privacy.</b> Nothing changes until you decide:<br>Override: added to its topic with the new value. Ignore: left alone, not shown as new again.").arg(open).arg(version)
-                              : "No new settings in " + version + (all.isEmpty() ? "." : ". Below: your earlier decisions."));
+    m_newText->setText(m_open < 0 ? "<b>Check</b> searches " + version + " for new settings."
+                       : open ? QString("<b>%1 settings in %2 are not listed yet and may affect privacy.</b> Nothing is changed without a decision:<br>Override: added to its topic with the new value. Ignore: not changed, not listed as new again.").arg(open).arg(version)
+                              : "No new settings in " + version + (all.isEmpty() ? "." : ". Below: earlier decisions."));
     QStringList topics;
     for (const Line &l : m_lines) if (!topics.contains(l.topic)) topics << l.topic;
     const QSignalBlocker b(m_new);
@@ -817,15 +817,15 @@ void Window::showNew() {
     m_new->setColumnWidth(2, qMin(85, m_new->columnWidth(2)));
     m_new->setColumnWidth(3, qBound(80, m_new->columnWidth(3), 100));
     if (width() >= 680) m_new->setColumnWidth(1, qMax(135, m_new->viewport()->width() - m_new->columnWidth(0) - m_new->columnWidth(2) - m_new->columnWidth(3) - m_new->columnWidth(4)));
-    m_text->setText(m_rows.isEmpty() ? QString() : "Tap a setting to see what it does.");
+    m_text->setText(m_rows.isEmpty() ? QString() : "Select a setting to display its description.");
 }
 
 void Window::describeNew(int r) {
     if (r < 0 || r >= m_rows.size()) return;
     const Delta &x = m_rows[r];
-    m_text->setText("<h3 style='margin:0'>" + x.name + "</h3>" + (x.why.isEmpty() ? QString() : row("Why it is shown", x.why.toHtmlEscaped())) + row("Sends data", "Not known yet." + (QUrl(x.def.mid(1, x.def.size() - 2)).host().isEmpty() ? QString() : " It contains the address " + QUrl(x.def.mid(1, x.def.size() - 2)).host().toHtmlEscaped() + "."))
+    m_text->setText("<h3 style='margin:0'>" + x.name + "</h3>" + (x.why.isEmpty() ? QString() : row("Reason for listing", x.why.toHtmlEscaped())) + row("Sends data", "Unknown." + (QUrl(x.def.mid(1, x.def.size() - 2)).host().isEmpty() ? QString() : " It contains the address " + QUrl(x.def.mid(1, x.def.size() - 2)).host().toHtmlEscaped() + "."))
                     + row("Firefox default", plain(x.def).toHtmlEscaped())
-                    + row("Proposed value", x.value.isEmpty() ? "None. Enter a value in the table if you want to override it." : x.value.toHtmlEscaped()) + words(x.name));
+                    + row("Proposed value", x.value.isEmpty() ? "None. A value can be entered in the table." : x.value.toHtmlEscaped()) + words(x.name));
 }
 
 void Window::decide(int r) {
@@ -841,7 +841,7 @@ void Window::decide(int r) {
         c->setCurrentIndex(before);
         m_new->setCurrentCell(r, 3);
         m_new->editItem(m_new->item(r, 3));
-        return say(x.name + " needs a new value first: " + (x.type == "bool" ? "true or false." : x.type == "int" ? "a number." : "text in quotation marks, \"\" for empty."));
+        return say(x.name + " requires a new value: " + (x.type == "bool" ? "true or false." : x.type == "int" ? "a number." : "text in quotation marks, \"\" for empty."));
     }
     if (!what) all.remove(x.name);
     else all[x.name] = {what == 1 ? "ignore" : "override", x.type, x.def, before ? all[x.name].version : m_store->profile.version, value, to, to == x.topic ? x.after : QString()};

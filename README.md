@@ -1,52 +1,58 @@
 # Ghost_Prefs
 
-**Turn off telemetry, ads and AI in Firefox. Every setting is explained, and you can undo it all.**
+**Disables telemetry, ads and AI in Firefox. Each listed setting is documented with its source, and each override can be reverted.**
 
-Firefox sends usage data to Mozilla and shows ads on its start page. Many of the switches for this are hidden. Ghost_Prefs puts them in one list, says in plain words what each one does, and shows who gets your data.
+By default, Firefox sends usage data to Mozilla and shows ads on its start page. Many of the related settings are only accessible in `about:config`. Ghost_Prefs lists them by topic, with a description, the default and current value, the recipient of data, and the source: Mozilla's documentation, the source code of Firefox, or a measurement.
 
-![Ghost_Prefs: the list of settings, and what the selected one does](docs/window.png)
+![Ghost_Prefs: the list of settings and the description of the selected one](docs/window.png)
 
-## How to use it
+## Usage
 
-1. **Review:** the recommended settings are already ticked. Tap one to see what it does.
-2. **Override:** applies everything that is ticked. Then restart Firefox.
-3. **Revert:** brings your old settings back, whenever you like.
+1. **Review:** recommended settings are preselected. Selecting an entry displays its description.
+2. **Override:** writes the selected settings to `user.js` and `prefs.js` of the Firefox profile. They take effect after a restart of Firefox.
+3. **Revert:** restores the previous values.
 
-**Looking for something?** Type it into the search field, for example "crash report". All the other Firefox settings, more than 5,000, are there too: choose **Other settings** at the bottom left. They come with Mozilla's own short description, where there is one.
+**Search:** fuzzy search by name and description, for example "crash report". Typing errors are tolerated.
 
-## What it turns off
+**Other settings:** the remaining 5,000 and more Firefox settings, with Mozilla's description where available.
+
+**Check:** reads the settings in effect from Firefox and detects new ones after an update.
+
+## Disabled by default
 
 - Usage data, crash reports and studies
 - Ads, news and weather on the start page
 - Suggestions and promotions from Mozilla
 - AI features and speech recognition
 - Access to battery status, motion sensors and game controllers
+- Mozilla account and Sync, if not in use
 
-## What it keeps separate
+## Not changed
 
-Firefox already keeps the cookies of every website apart and runs each website in its own process. Ghost_Prefs shows whether this protection is still on. It also makes permissions count only in the container tab where you gave them.
+- **Services in use,** for example a Mozilla account with Sync, a chosen DNS service or copy-protected video. Ghost_Prefs detects them.
+- **Settings that were changed manually** in Firefox
+- **Passwords, cookies, history and open tabs**
+- **Warnings about dangerous websites.** They rely on Google, see [Notes](#notes).
 
-## Why not everything is turned off
+## Isolation
 
-Some protection breaks websites, or takes away something useful. These settings are in the list too, but not ticked. The app tells you the reason, and you can override each one by itself. Some examples:
+Firefox keeps the cookies of every website apart and runs each website in its own process. Ghost_Prefs shows whether this protection is active. In addition, permissions are limited to the container tab in which they were given.
 
-| Setting | Why it is not ticked |
+## Why not everything is disabled
+
+Some protective settings break websites or remove useful functions. They are listed but not preselected. The app states the reason for each one, and each can be overridden individually. Examples:
+
+| Setting | Reason |
 |---|---|
-| Search suggestions | You no longer see suggestions while typing |
+| Search suggestions | No suggestions appear while typing |
 | Video calls (WebRTC) | Video calls in the browser stop working |
-| 3D graphics (WebGL) | Maps, games and 3D pages fail |
-| Strong disguise of your device | Captchas and sign-ins fail on some websites |
-| Google's lists of dangerous websites | They warn you about fake bank pages and malware, but Firefox contacts Google for them |
+| 3D graphics (WebGL) | Games and 3D pages fail |
+| Strong disguise of the device | Captchas and sign-ins fail on some websites |
+| Google's lists of dangerous websites | They warn of fake bank pages and malware, but Firefox contacts Google for them |
 
-## What stays
+## Installation
 
-- Your passwords, cookies, history and open tabs
-- Firefox Sync and everything else you use
-- The warnings about dangerous websites (they use Google, see below)
-
-## Install
-
-For Debian, Ubuntu and similar systems. Open a terminal:
+Debian, Ubuntu and similar systems:
 
 ```sh
 sudo apt install git build-essential cmake ninja-build file qt6-base-dev
@@ -56,46 +62,43 @@ cmake -B build -G Ninja && ninja -C build package
 sudo apt install ./build/ghost-prefs_*.deb
 ```
 
-To remove it, press **Revert**, then run `sudo apt remove ghost-prefs`.
+Removal: **Revert**, then `sudo apt remove ghost-prefs`.
 
-## Good to know
+## Notes
 
-- **Want to try it safely first?** Tap the profile at the top, then **Copy**. You get a second Firefox profile to experiment with.
-- **After a Firefox update,** press **Check**. It shows whether your settings still work and what is new.
-- **The warnings about dangerous websites contact Google.** Firefox regularly downloads lists from there. If a page looks suspicious, Google also gets a small part of a fingerprint of its address, not the address itself. For unknown programs you download, Google gets the name, address, size and fingerprint. You can turn both off under **Google** in the app, but then Firefox no longer warns you.
-- **It does not make you invisible.** Websites still see your IP address. This is not a VPN or an ad blocker.
-- **The app itself sends nothing.**
+- **Testing with a copy:** the profile bar at the top contains **Copy**, which creates a separate Firefox profile for tests.
+- **New Firefox versions:** **Check** scans all settings for privacy-related keywords, for example battery, clipboard or cookie, and lists new ones. Nothing is changed without a decision.
+- **Google:** the warnings about dangerous websites use lists that Firefox regularly downloads from Google. For suspicious pages, Google also receives a small part of a fingerprint of the address, not the address itself. For unknown downloaded programs, Google receives the name, address, size and fingerprint. Both can be disabled under **Google**; Firefox then no longer warns.
+- **Limits:** websites still see the IP address. Ghost_Prefs is not a VPN and not an ad blocker.
+- **Privacy:** the app sends no data.
 
-## In numbers
+## Figures
 
 | | |
 |---|---|
-| Developed and tested with | Firefox ESR 153.8 |
-| Settings in this version of Firefox | about 5,700 |
-| Privacy and security settings in the list | 236, in 126 entries |
-| Recommended and already ticked | 75 |
-| Searched for words such as telemetry, cookie or battery | all of them |
-| Compared with | Mozilla's documentation and source code, arkenfox, Betterfox, LibreWolf and other public lists |
+| Based on | Firefox ESR 153.8 |
+| Settings in this version | about 5,700, all scanned for privacy-related keywords |
+| Listed | 237 settings in 127 entries |
+| Recommended | 76 settings |
+| Sources | Mozilla's documentation and source code, arkenfox, Betterfox, LibreWolf and other public lists |
 
-**New Firefox version?** **Check** compares all its settings with the list and shows new ones that may concern your privacy. Nothing new is changed until you decide.
+## Test status
 
-## Status
+Tested with Firefox ESR 153 on Debian:
 
-This is an early version. It was tested with Firefox ESR 153 on Debian:
+- **Telemetry:** with the recommended settings, Firefox contacted no report server in two sessions of 12 and 7 minutes, including shutdown.
+- **Start page:** no ads, articles or weather. A few old pictures may still load at the first start after Override.
+- **Revert:** the previous values are restored. Tested for each entry.
+- **Sign-ins and captchas:** no change.
 
-- **Telemetry:** with the recommended settings, Firefox contacted no report server in two starts of 12 and 7 minutes, not even when closing.
-- **Start page:** no more ads, articles or weather. After the first Override, restart Firefox twice: at the first start, it may still load a few old pictures.
-- **Revert:** the old settings come back exactly.
-- **Sign-ins and captchas:** they keep working.
+Not tested yet: other Firefox versions, forks, Flatpak and Snap. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-Not tested yet: other Firefox versions, forks, Flatpak and Snap. The list keeps growing, see [CHANGELOG.md](CHANGELOG.md).
+**Bugs and missing settings:** [report an issue](https://github.com/CaptainMorgan12/Ghost_Prefs/issues/new), also available in the app under **Help**.
 
-**Found a bug, or is a setting missing?** [Report it here](https://github.com/CaptainMorgan12/Ghost_Prefs/issues/new). The same link is in the app: **Help**, **Report a bug**.
-
-Unofficial and without guarantee. Developed with the help of an AI, guided and tested by a person.
+This is an early, unofficial version without warranty. Developed with the help of an AI, guided and tested by a person.
 
 ## Licence
 
-[MIT](LICENSE). The file `data/explain.tsv` contains texts from Firefox' source code ([MPL 2.0](https://mozilla.org/MPL/2.0/)). Many choices were taken from [arkenfox](https://github.com/arkenfox/user.js) and [Betterfox](https://github.com/yokoffing/Betterfox) (both MIT). Thank you!
+[MIT](LICENSE). `data/explain.tsv` contains texts from the source code of Firefox ([MPL 2.0](https://mozilla.org/MPL/2.0/)). Many choices are based on [arkenfox](https://github.com/arkenfox/user.js) and [Betterfox](https://github.com/yokoffing/Betterfox) (both MIT).
 
 Firefox is a trademark of the Mozilla Foundation in the U.S. and other countries. Ghost_Prefs is not affiliated with Mozilla.

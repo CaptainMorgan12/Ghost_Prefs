@@ -11,7 +11,7 @@ static const char *word(St s) {
     case St::Open: return "default";
     case St::Applied: return "applied";
     case St::Next: return "next start";
-    case St::Already: return "already so";
+    case St::Already: return "already set";
     case St::Yours: return "set manually";
     case St::Changed: return "changed since";
     case St::Locked: return "fixed by the system";
@@ -27,9 +27,9 @@ static int commandLine(QCoreApplication &app) {
     p.setApplicationDescription("Privacy settings for Firefox and its forks. Without options: the window.");
     p.addHelpOption();
     p.addVersionOption();
-    p.addOptions({{"profiles", "Show the browser profiles found."}, {"copy", "Copy the profile, to try things out."}, {"delete-copy", "Move a copy made by this app to the trash (with --profile)."}, {"search", "Show the lines that fit these words, best first."}, {"status", "Show every line with its state."}, {"override", "Apply the lines given, or all that are ticked at the start."},
-                  {"revert", "Take back the lines given, or everything."}, {"force", "With --override: also where you use the service or have chosen something else."}, {"check", "Ask the browser itself what is really in use, and what is new in this version."},
-                  {"new", "Show the new settings found by the last check, to review."}, {"all", "With --new: also those that probably do not concern your privacy."}, {"take", "Decide for a new setting: override it, with the proposed value or name=value.", "name"}, {"ignore", "Decide for a new setting: leave it alone.", "name"}, {"profile", "Use this profile folder.", "folder"}});
+    p.addOptions({{"profiles", "Show the browser profiles found."}, {"copy", "Copy the profile for testing."}, {"delete-copy", "Move a copy made by this app to the trash (with --profile)."}, {"search", "Show the lines that fit these words, best first."}, {"status", "Show every line with its state."}, {"override", "Apply the lines given, or all recommended ones."},
+                  {"revert", "Restore the old settings of the lines given, or of all."}, {"force", "With --override: also services in use and settings set manually, except the Mozilla account."}, {"check", "Read the settings in effect from the browser and list new ones of this version."},
+                  {"new", "Show the new settings found by the last check, to review."}, {"all", "With --new: also those that probably do not concern privacy."}, {"take", "Decide for a new setting: override it, with the proposed value or name=value.", "name"}, {"ignore", "Decide for a new setting: do not change it.", "name"}, {"profile", "Use this profile folder.", "folder"}});
     p.addPositionalArgument("lines", "Names from the first column of --status, or words with --search.", "[line ...]");
     p.process(app);
     const QList<Profile> all = findProfiles();
@@ -79,12 +79,12 @@ static int commandLine(QCoreApplication &app) {
                 if (ask.isEmpty() ? !l.tick : !ask.contains(l.id)) continue;
                 const QString why = store.reason(l, s);
                 const St x = store.state(s);
-                if (why.isEmpty() || (p.isSet("force") && s.write != "show" && x != St::Missing && x != St::Locked)) list << qMakePair(l, s);
+                if (why.isEmpty() || (p.isSet("force") && s.write != "show" && x != St::Missing && x != St::Locked && !store.untouchable(s))) list << qMakePair(l, s);
                 else out << "left out: " << s.name << " (" << why << ")\n";
             }
         int n = 0;
         if (const QString e = store.override_(list, &n); !e.isEmpty()) return fail(e);
-        out << n << " settings written, in use at the next start of the browser" << (prof.running() ? " (it is open now)" : "") << '\n';
+        out << n << " settings written, in effect after the next start of the browser" << (prof.running() ? " (it is open now)" : "") << '\n';
         return 0;
     }
     if (p.isSet("revert")) {
@@ -92,8 +92,8 @@ static int commandLine(QCoreApplication &app) {
         for (const Line &l : lines) for (const Setting &s : l.settings) if (ask.isEmpty() || ask.contains(l.id)) names << s.name;
         int n = 0;
         if (const QString e = store.revert(names, &n, &kept); !e.isEmpty()) return fail(e);
-        out << n << " settings taken back\n";
-        for (const QString &k : kept) out << "left as it is, changed since: " << k << '\n';
+        out << n << " settings restored\n";
+        for (const QString &k : kept) out << "not restored, changed since: " << k << '\n';
         return 0;
     }
     const auto review = [&] {
@@ -135,12 +135,12 @@ static int commandLine(QCoreApplication &app) {
                     ++(ok ? good : bad);
                     if (!ok) out << "NOT in use: " << s.name << " is " << store.effective(s.name) << '\n';
                 }
-        out << prof.browser << ' ' << scan.version << ": " << scan.known.size() << " settings read; of ours " << good << " in use, " << bad << " not\n";
+        out << prof.browser << ' ' << scan.version << ": " << scan.known.size() << " settings read; applied: " << good << " in effect, " << bad << " not\n";
         review();
         return 0;
     }
     for (const Line &l : lines)
-        for (const Setting &s : l.settings) out << l.id << '\t' << l.level << '\t' << (l.tick ? "ticked" : "-") << '\t' << word(store.state(s)) << '\t' << s.name << '\t' << store.reason(l, s) << '\t' << (l.to.isEmpty() ? "-" : l.to) << '\n';
+        for (const Setting &s : l.settings) out << l.id << '\t' << l.level << '\t' << (l.tick ? "selected" : "-") << '\t' << word(store.state(s)) << '\t' << s.name << '\t' << store.reason(l, s) << '\t' << (l.to.isEmpty() ? "-" : l.to) << '\n';
     return 0;
 }
 
