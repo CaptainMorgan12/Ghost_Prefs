@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.11 (2026-12-27)
+
+- Added: sleeping tabs on computers and tablets with Linux 5.10 or newer, not only on phones
+- Added: the time before a tab goes to sleep depends on the memory of the device
+- Added: settings that a version of Firefox no longer lists are created all the same, because some of them are still in use
+- Changed: clearer descriptions of the memory settings
+- Fixed: Check works with newer versions of Firefox (tested with 162)
+- Fixed: the confirmation of "Select all" fits on every screen
+- Fixed: margins, colours and highlighting on desktops other than KDE
+- Fixed: a new value applied while Firefox was open could remain after Revert
+- Fixed: settings of an earlier version that are no longer part of the app are restored with the next Override
+
 ## 0.3.10 (2026-12-27)
 
 - Added: topic Performance. "Put unused tabs to sleep" moves tabs that are not in use out of memory without closing or loading them again, on systems that support it

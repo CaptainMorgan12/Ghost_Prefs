@@ -1,6 +1,6 @@
 #!/bin/bash
 # all.sh [<firefox>]: builds and runs every test. ALL=<file with all settings of a browser> adds the test of the comparison. Pictures of the window in shots/.
-cd "$(dirname "$0")/.." || exit 1; ff=${1:-/usr/lib/firefox-esr/firefox-esr}; T=$(mktemp -d /tmp/gp-all.XXXX); trap 'rm -rf "$T"' EXIT; mkdir -p shots; unset DISPLAY WAYLAND_DISPLAY; export QT_QPA_PLATFORM=offscreen   # nothing may appear on the screen of the person who runs this
+cd "$(dirname "$0")/.." || exit 1; ff=${1:-/usr/lib/firefox-esr/firefox-esr}; T=$(mktemp -d /tmp/gp-all.XXXX); trap 'rm -rf "$T"' EXIT; mkdir -p shots; unset DISPLAY WAYLAND_DISPLAY; export GHOST_PREFS_RECLAIM=0 GHOST_PREFS_SYSTEMCTL=/bin/false QT_QPA_PLATFORM=offscreen   # no test may switch the service of the person who runs this, nothing may appear on the screen of the person who runs this
 { cmake -B build -G Ninja . && ninja -C build ghost-prefs shot; } > build.log 2>&1 || { echo "BUILD FAILED"; grep -E 'error' build.log | head; exit 1; }; echo "build: $(grep -c 'warning:' build.log) warnings"
 echo "== files"; python3 tests/files.py build/ghost-prefs | grep -v '^ok'
 echo "== search"; python3 tests/search.py build/ghost-prefs
@@ -25,4 +25,4 @@ holder() { python3 -c "import fcntl,struct,sys; f=open(sys.argv[1]); print(struc
 turn() { "$ff" --no-remote --profile "$P" about:blank > /dev/null 2>&1 & sleep 12; "$@"; p=$(holder); [ "${p:-0}" -gt 1 ] && kill "$p"; sleep 6; }
 build/ghost-prefs --override beacon telemetry webgl | tail -1; turn true; turn build/ghost-prefs --revert beacon telemetry; turn true
 grep -qE 'beacon.enabled|healthreport.uploadEnabled|feeds.telemetry' "$P/prefs.js" && echo "BAD: still in prefs.js" || echo "reverted while open: PASS"; grep -q '"webgl.disabled", true' "$P/prefs.js" && echo "the other one stays: PASS" || echo "BAD: webgl"
-build/ghost-prefs --status | grep -P '^(beacon|telemetry|webgl)\t' | cut -f1,4 | sort | uniq -c; build/ghost-prefs --revert | tail -1; cat "$P/user.js" 2>/dev/null
+build/ghost-prefs --status | grep -P '^(beacon|telemetry|webgl)\t' | cut -f1,4 | sort | uniq -c; build/ghost-prefs --revert | tail -1; [ ! -s "$P/user.js" ] || echo "BAD: user.js is still there"

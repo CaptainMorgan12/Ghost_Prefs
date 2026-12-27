@@ -94,7 +94,11 @@ p = P(); p.run('--status'); d = [x for x, _, f in os.walk(p.home) if x.endswith(
 c = open(p.d + '/compatibility.ini').read(); v, b = re.search(r'LastVersion=([^_]+)_(.*)', c).groups()
 open('%s/scan-%s.tsv' % (d, re.sub('[^A-Za-z0-9.-]', '_', 'Firefox-%s-%s' % (v, b))), 'w').write('\n'.join('\t'.join(x) for x in [('webgl.new-thing', 'bool', 'true', ''), ('browser.tabs.newThing', 'bool', 'true', ''), ('new.telemetry.enabled', 'bool', 'true', ''), ('new.tracking.protect', 'bool', 'false', ''), ('webgl.out-of-process', 'bool', 'true', '')]) + '\n')
 o = p.run('--new'); ok('new settings: a value only where the private side is known', 'webgl.new-thing\ttrue -> ?' in o and 'new.telemetry.enabled\ttrue -> false' in o and 'new.tracking.protect\tfalse -> true' in o, o); ok('new settings: not related to the memory budget only by their family', 'browser.tabs.newThing' not in o, o)
-ok('reviewed settings of other versions are not shown as new', 'out-of-process' not in o, o); p.end()
+ok('reviewed settings of other versions are not shown as new', 'out-of-process' not in o, o)
+st = p.state(); o = p.run('--override', 'beacon'); a = str(p.both()); p.start(); s2 = p.state(); ok('no longer listed by this version: created all the same', st['beacon.enabled'] == 'default' and '"beacon.enabled", false' in a and s2['beacon.enabled'] == 'applied', (st['beacon.enabled'], o, s2['beacon.enabled']))
+p.run('--revert', 'beacon'); ok('  and removed again', 'beacon' not in str(p.both()), p.both()); p.end()
+# the browser uses the value by itself meanwhile and leaves it out of prefs.js: not a change by the user
+p = P(); p.run('--override', 'telemetry'); p.start(); n = 'browser.newtabpage.activity-stream.telemetry.privatePing.enabled'; open(p.d + '/prefs.js', 'w').write(''.join(l for l in (p.read('prefs.js') or '').splitlines(True) if n not in l)); s2 = p.state(); ok('set at every start, not in prefs.js: applied', n in p.read('user.js') and s2[n] == 'applied', s2[n]); p.end()
 # revert while the browser is open: prefs.js is left alone, user.js sets the old value at the next start, afterwards nothing is left of it
 def held(p): f = open(p.d + '/.parentlock', 'r+'); fcntl.lockf(f, fcntl.LOCK_EX); return f
 for how in ('started again', 'only closed'):
@@ -143,10 +147,22 @@ def ctl(p, works=True):
     f = p.home + '/systemctl'; w = p.home + '/.config/systemd/user/default.target.wants'; open(f, 'w').write('#!/bin/sh\necho "$@" >> %s/calls\n%s\ncase $2 in enable) mkdir -p %s; ln -sf /x %s/$4;; disable) rm -f %s/$4;; esac\n' % (p.home, '' if works else 'exit 1', w, w, w)); os.chmod(f, 0o755); os.environ.update(GHOST_PREFS_SYSTEMCTL=f, GHOST_PREFS_RECLAIM='1')
 SV = 'ghost-prefs.sleep-tabs'
 p = P(); ctl(p); before = p.both(); o = p.run('--override'); st = p.state(); a = str(p.both()); calls = open(p.home + '/calls').read()
-ok('sleeping tabs: recommended, service on, threshold for the last resort', st[SV] == 'applied' and 'enable --now ghost-prefs-tabs.service' in calls and '"browser.tabs.unloadOnLowMemory", true' in a and 'threshold_percent", 20' in a and 'min_inactive' not in a, (st[SV], calls))
+ok('sleeping tabs: recommended, service on, unloading as a last resort', st[SV] == 'applied' and 'enable --now ghost-prefs-tabs.service' in calls and '"browser.tabs.unloadOnLowMemory", true' in a and 'threshold' not in a, (st[SV], calls))
 ok('the service is not written into the files of Firefox', SV not in a)
 f = held(p); o = p.run('--revert', 'memory-budget'); st = p.state(); ok('revert while Firefox is open: service off at once', st[SV] == 'default' and 'disable --now' in open(p.home + '/calls').read(), (o, st[SV])); f.close(); p.start(); p.run('--revert'); ok('everything as before', SV not in str(p.both()) and p.read('user.js') is None, p.both())
 p.run('--override', 'memory-budget'); os.remove(p.home + '/.config/systemd/user/default.target.wants/ghost-prefs-tabs.service'); ok('service switched off by hand: shown as changed', p.state()[SV] == 'changed since', p.state()[SV]); p.end()
 p = P(); ctl(p, False); o = p.run('--override', 'memory-budget'); st = p.state(); ok('service cannot be started: said so, the other settings are written', p.code == 0 and 'could not be started' in o and 'unloadOnLow' in str(p.both()) and st[SV] == 'default', (p.code, o)); p.end()
+p = P(); os.environ['GHOST_PREFS_RECLAIM'] = '0'; device(p, 13477, 4254, 48); p.run('--override', 'memory-budget'); p.start(); a = p.read('prefs.js'); ctl(p); st = p.state(); o = p.run('--override', 'memory-budget'); p.start(); st = p.state(); b = p.read('prefs.js')
+ok('from the memory budget to sleeping tabs: new values, nothing left over', '48' in a and '90000' in a and 'threshold' not in b and '90000' not in b and st[SV] == 'applied' and 'unloadOnLowMemory", true' in b, (o, b))
+p.run('--revert'); ok('and revert gives back the values of Firefox', not [n for n in MEM if n in str(p.both())], p.both()); p.end()
+os.environ['GHOST_PREFS_RECLAIM'] = '0'      # a value applied earlier gets a new one while the browser is open, which is then only closed
+p = P(); device(p, 13477, 4254, 48); p.run('--override', 'memory-budget'); p.start(); device(p, 13477, 4254, 35); f = held(p); p.run('--override', 'memory-budget'); f.close(); p.run('--status'); a = p.read('prefs.js'); ok('new value for an applied setting, browser open and then closed: the new one counts', 'threshold_percent", 35' in a, a)
+p.start(); ok('  and it is applied', p.state()[MEM[1]] == 'applied', p.state()[MEM[1]]); p.end()
+for how in ('still open', 'closed since'):
+    p = P(); device(p, 13477, 4254, 48); p.run('--override', 'memory-budget'); p.start(); device(p, 13477, 4254, 35); f = held(p); p.run('--override', 'memory-budget')
+    if how != 'still open': f.close()
+    o = p.run('--revert'); f.close(); p.run('--status'); ok('new value waiting, then reverted, browser ' + how + ': nothing left over', 'not restored' not in o and not [n for n in MEM if n in str(p.both())], (o, p.both())); p.end()
+p = P(); device(p, 13477, 4254, 48); p.run('--override', 'memory-budget'); p.start(); a = p.read('prefs.js').replace('threshold_percent", 48', 'threshold_percent", 33'); open(p.d + '/prefs.js', 'w').write(a); ctl(p); o = p.run('--override', 'memory-budget')
+ok('from the memory budget to sleeping tabs: a value changed by hand stays, and it is said', 'threshold_percent", 33' in p.read('prefs.js') and 'not restored, changed since: ' + MEM[1] in o, o); p.end()
 os.environ['GHOST_PREFS_RECLAIM'] = '0'; del os.environ['GHOST_PREFS_SYSTEMCTL']
 print('RESULT', 'PASS' if not bad else '%d BAD' % bad); sys.exit(bool(bad))

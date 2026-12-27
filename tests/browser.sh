@@ -1,6 +1,6 @@
 #!/bin/bash
 # browser.sh <ghost-prefs> <firefox>: the whole way with a real browser and a new profile: check, override, start, check, revert, start, check. No network.
-set -u; exe=$(realpath "$1") ff=$2 here=$(cd "$(dirname "$0")" && pwd); export GHOST_PREFS_DATA=${GHOST_PREFS_DATA:-$here/../data}
+set -u; export GHOST_PREFS_RECLAIM=0 GHOST_PREFS_SYSTEMCTL=/bin/false; exe=$(realpath "$1") ff=$2 here=$(cd "$(dirname "$0")" && pwd); export GHOST_PREFS_DATA=${GHOST_PREFS_DATA:-$here/../data}
 T=$(mktemp -d /tmp/gp-browser.XXXX); trap 'rm -rf "$T"' EXIT; export HOME=$T XDG_CONFIG_HOME=$T/.config XDG_DATA_HOME=$T/.local/share XDG_CACHE_HOME=$T/.cache; unset DISPLAY WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS
 P=$T/.config/mozilla/firefox/t.default; mkdir -p "$P"; printf '[Profile0]\nName=test\nIsRelative=1\nPath=t.default\n' > "$P/../profiles.ini"
 start() { timeout -s TERM "${1:-12}" "$ff" --headless --no-remote --profile "$P" > /dev/null 2>&1; }

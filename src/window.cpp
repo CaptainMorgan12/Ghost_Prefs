@@ -200,6 +200,7 @@ Window::Window() {
     m_barRow->insertStretch(2);
     m_help = new QToolButton;
     m_help->setText("&Help"), m_help->setAutoRaise(true), m_help->setMinimumSize(76, 46);
+    if (qApp->style()->name() != "breeze") m_help->setStyleSheet("QToolButton::menu-indicator { image: none; }");      // other styles put a tiny arrow into the corner
     m_barRow->insertWidget(0, m_head), m_barRow->insertWidget(3, m_search, 100), m_barRow->addWidget(m_help);
     for (QToolButton *b : {m_more, m_help}) b->setPopupMode(QToolButton::InstantPopup);
     for (QToolButton *b : {m_back, static_cast<QToolButton *>(m_title), m_find, m_more, m_help}) b->setFocusPolicy(Qt::NoFocus);
@@ -207,7 +208,7 @@ Window::Window() {
     v->addWidget(m_panel);
     v->addWidget(m_left);
     QMenu *help = new QMenu(this);
-    help->setStyleSheet("QMenu::item { padding: 11px 26px; }");           // sizes for fingers
+    help->setStyleSheet("QMenu::item { padding: 11px 26px; } QMenu::item:selected { background: palette(highlight); color: palette(highlighted-text); }");           // sizes for fingers
     help->addAction("Report a bug", this, [] { QDesktopServices::openUrl(QUrl(QString(HOME) + "/issues/new")); });
     help->addAction("Project page", this, [] { QDesktopServices::openUrl(QUrl(HOME)); });
     help->addSeparator();
@@ -215,7 +216,7 @@ Window::Window() {
     v->addLayout(m_middle, 1);
     v->addWidget(m_foot);
     auto *more = new QMenu(m_more);
-    more->setStyleSheet("QMenu::item { padding: 9px 26px; }");
+    more->setStyleSheet("QMenu::item { padding: 9px 26px; } QMenu::item:selected { background: palette(highlight); color: palette(highlighted-text); }");
     more->addAction("Firefox profile", this, [this] { open(Browser); });
     more->addAction("Check", this, &Window::check);
     more->addSeparator();
@@ -383,7 +384,8 @@ void Window::arrange() {                         // wide: everything at once; sm
         "QLineEdit { border: 1px solid rgba(127, 127, 127, 110); border-radius: 10px; background: palette(base); } QScrollBar:vertical { width: 6px; background: transparent; } QScrollBar::handle:vertical { background: palette(mid); border-radius: 3px; min-height: 40px; } QScrollBar::add-line, QScrollBar::sub-line { height: 0; }"
         "QTreeView, QTextBrowser, QTableWidget, QListWidget { border: 1px solid rgba(127, 127, 127, 90); border-radius: 10px; padding: 2px; background: palette(base); }";
     if (const QString x = s ? look : ""; styleSheet() != x) setStyleSheet(x);
-    m_topics->setStyleSheet(s ? "QListView::item { padding: 13px 14px; } QListView::item:selected { background: palette(highlight); color: palette(highlighted-text); border-radius: 8px; }" : "QListView { border: 1px solid rgba(127, 127, 127, 90); border-radius: 6px; } QListView::item { padding: 8px 12px; }");
+    m_topics->setStyleSheet(s ? QStringLiteral("QListView::item { padding: 13px 14px; } QListView::item:selected { background: palette(highlight); color: palette(highlighted-text); border-radius: 8px; }") : QString("QListView { border: 1px solid rgba(127, 127, 127, 90); border-radius: 6px; } QListView::item { padding: 8px 12px; }")
+        + (qApp->style()->name() == "breeze" ? "" : " QListView::item { border: 0px solid transparent; } QListView::item:hover { background: rgba(127, 127, 127, 40); } QListView::item:selected { background: palette(highlight); color: palette(highlighted-text); }"));      // without a border, Qt 6.4 leaves out the space at the left
 }
 
 void Window::load() {
@@ -416,7 +418,7 @@ const Line *Window::line(QTreeWidgetItem *i) const {
 bool Window::can(const Line &l, const Setting &s) const {
     const St x = m_store->state(s);
     if (!l.hold.isEmpty()) return false;
-    return !l.shown() && (m_store->reason(l, s).isEmpty() || (m_forced.contains(s.name) && x != St::Missing && x != St::Locked && !m_store->untouchable(s)));
+    return !l.shown() && (m_store->reason(l, s).isEmpty() || (m_forced.contains(s.name) && x != St::Locked && !m_store->untouchable(s)));
 }
 
 QList<QPair<Line, Setting>> Window::chosen() const {
@@ -612,7 +614,7 @@ void Window::details() {
         QString t = one ? QString() : "<b>" + s.what.section(": ", 0, 0).toHtmlEscaped() + "</b><br>";
         if (s.write == "service") { h += "<p style='margin:6px 0 0 0'>" + t + QString(Sleep::SERVICE) + "<br>Current value: " + (Sleep::enabled() ? "on" : "off") + "<br>Override: on, starts with the session</p>"; continue; }
         if (child && s.what.contains(": ")) h += row("Effect of Override", s.what.section(": ", 1).toHtmlEscaped());
-        t += s.name + "<br>Firefox default: " + plain(m_store->defaultOf(s)).toHtmlEscaped() + "<br>Current value: " + plain(m_store->now(s)).toHtmlEscaped() + (l->shown() ? "" : "<br>Override: ");
+        t += s.name + (m_store->unlisted(s) ? QString("<br>Not listed in this version of Firefox. Override creates the setting.") : "<br>Firefox default: " + plain(m_store->defaultOf(s)).toHtmlEscaped()) + "<br>Current value: " + plain(m_store->now(s)).toHtmlEscaped() + (l->shown() ? "" : "<br>Override: ");
         if (!l->shown()) t += left.isEmpty() ? plain(s.value).toHtmlEscaped() + (s.write == "once" ? ", set once" : ", set at every start") : "not changed, " + left.toHtmlEscaped();
         h += one ? row("In about:config", t) : (&s == &l->settings.first() ? row(QString("In about:config, %1 settings").arg(l->settings.size()), {}) : QString()) + "<p style='margin:6px 0 0 0'>" + t + "</p>";
         if (one) h += words(s.name);
@@ -659,9 +661,21 @@ void Window::select(int what) {                  // in the list shown (topic, se
     if (what == 2) for (const Line &l : m_lines) if (here(l) && l.level == "red") careful << "\u2022 " + l.title + ": " + l.risk;
     bool red = false;
     if (!careful.isEmpty()) {
-        const auto a = QMessageBox::question(this, "Select all", "Reasons to keep the current state:\n\n" + careful.join("\n\n") + "\n\nInclude these settings?", QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, QMessageBox::No);
-        if (a == QMessageBox::Cancel) return;
-        red = a == QMessageBox::Yes;
+        QDialog d(this);                         // the list is longer than a screen: it scrolls, the buttons stay in view
+        d.setWindowTitle("Select all");
+        auto *v = new QVBoxLayout(&d);
+        auto *text = new QTextBrowser;
+        text->setPlainText(careful.join("\n\n"));
+        TouchScroll::on(text);
+        auto *ask = new QDialogButtonBox(QDialogButtonBox::Yes | QDialogButtonBox::No | QDialogButtonBox::Cancel);
+        for (QAbstractButton *b : ask->buttons()) b->setMinimumHeight(42);
+        connect(ask, &QDialogButtonBox::clicked, &d, [&](QAbstractButton *b) { d.done(ask->standardButton(b)); });
+        v->addWidget(new QLabel("Reasons to keep the current state:")), v->addWidget(text), v->addWidget(new QLabel("Include these settings?")), v->addWidget(ask);
+        d.resize(qMin(width() - 24, 620), qMin(height() - 60, 640));
+        ask->button(QDialogButtonBox::No)->setDefault(true), ask->button(QDialogButtonBox::No)->setFocus();
+        const int a = d.exec();
+        if (a != QDialogButtonBox::Yes && a != QDialogButtonBox::No) return;
+        red = a == QDialogButtonBox::Yes;
     }
     for (const Line &l : m_lines) {
         if (!here(l)) continue;
@@ -690,7 +704,7 @@ QString Window::stateText(const Line &l, const QList<Setting> &list) const {
         else if (x == St::Changed) ++changed;
         else if (!l.hold.isEmpty()) why = l.hold.startsWith("Available") ? "After Check" : "Not available";
         else if (can(l, s)) ++open, will += m_ticks.contains(s.name), back += x == St::Back;
-        else if (why.isEmpty()) why = x == St::Yours ? "Set manually" : x == St::Missing ? "Not available" : x == St::Locked ? "Fixed" : "In use";
+        else if (why.isEmpty()) why = x == St::Yours ? "Set manually" : x == St::Locked ? "Fixed" : "In use";
     }
     if (off) return (good ? "Partly " + now.toLower() : then) + " \u2192 " + now.toLower();
     if (will) return (good ? "Partly " + now.toLower() : now) + " \u2192 " + then.toLower();
@@ -728,7 +742,7 @@ void Window::buttons() {
         const auto paint = [&](QTreeWidgetItem *x, const QList<Setting> &list) {
             const QString t = stateText(*l, list);
             x->setText(2, t);
-            x->setForeground(2, l->shown() ? (t == "Off" ? palette().color(QPalette::PlaceholderText) : QColor(t != "On" ? "#e0533d" : dark ? "#5fd38d" : "#1d7a45")) : t.contains(QChar(0x2192)) ? palette().color(QPalette::Link) : m_store->ours(list.first().name) ? QColor(dark ? "#5fd38d" : "#1d7a45") : palette().color(QPalette::PlaceholderText));
+            x->setForeground(2, l->shown() ? (t == "Off" ? palette().color(QPalette::PlaceholderText) : QColor(t != "On" ? "#e0533d" : dark ? "#5fd38d" : "#1d7a45")) : t.contains(QChar(0x2192)) ? (qApp->style()->name() == "breeze" ? palette().color(QPalette::Link) : QColor(dark ? "#1d99f3" : "#2980b9")) : m_store->ours(list.first().name) ? QColor(dark ? "#5fd38d" : "#1d7a45") : palette().color(QPalette::PlaceholderText));
         };
         paint(i, l->settings);
         for (int c = 0; c < i->childCount(); ++c) paint(i->child(c), {l->settings[c]});
@@ -814,7 +828,7 @@ void Window::finish() {
 QStringList Window::leaving() const {            // applied, but no longer selected
     QStringList o;
     for (const Line &l : m_lines) for (const Setting &s : l.settings) if (m_store->ours(s.name) && !m_ticks.contains(s.name)) o << s.name;
-    return o;
+    return o + m_store->leftovers();
 }
 
 void Window::apply() {                           // afterwards the profile is as selected: new ones written, those no longer selected restored
@@ -873,7 +887,7 @@ void Window::checked(const QString &error) {
     for (const Line &l : m_lines) if (held.contains(l.id) && l.tick) for (const Setting &s : l.settings) if (can(l, s)) m_ticks << s.name;
     int ours = 0;
     QStringList bad;
-    for (const Line &l : m_lines) for (const Setting &s : l.settings) if (m_store->ours(s.name)) { ++ours; if (m_store->effective(s.name) != s.value) bad << s.name; }
+    for (const Line &l : m_lines) for (const Setting &s : l.settings) if (m_store->ours(s.name) && !(m_store->unlisted(s) && m_store->effective(s.name).isEmpty())) { ++ours; if (m_store->effective(s.name) != s.value) bad << s.name; }
     const QList<Delta> fresh = Db::fresh(scan->known, m_lines);
     show_();
     QString t = QString("%1 %2: ").arg(m_store->profile.browser, scan->version);
@@ -896,7 +910,7 @@ void Window::others() {
     QSet<QString> seen;
     for (const Line &l : m_lines) for (const Setting &s : l.settings) seen << s.name;
     QMap<QString, Known> all = m_store->known();
-    if (all.isEmpty()) for (const QString &n : Db::knownNames()) all[n] = {};       // not checked yet: names only
+    if (all.isEmpty()) for (const QString &n : Db::knownNames()) if (!n.isEmpty()) all[n] = {};       // not checked yet: names only
     m_free.clear();
     for (const Delta &d : newSettings(all, seen, m_lines)) m_free[d.name] = d;
     for (auto i = all.begin(); i != all.end(); ++i) {

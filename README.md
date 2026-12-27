@@ -44,18 +44,28 @@ Changes can be made while Firefox is open, any number of times. They take effect
 
 ## Memory
 
-Applying the recommended settings can reduce the memory usage of Firefox by about half. On the phone used for testing, it dropped from 2.6 GB to 1.2 GB while all tabs stayed open. The freed memory is available to other apps, such as navigation or the camera.
+Applying the recommended settings can reduce the memory usage of Firefox by about half. On the phone used for testing, it dropped from 2.6 GB to 1.2 GB while all tabs stayed open, and on a tablet from 3.3 GB to 1.3 GB. The freed memory is available to other apps, such as navigation or the camera.
 
-The following settings are provided dynamically, based on what the app detects on the device. Only one of them is shown.
+The app detects what the system supports and shows one of two settings:
 
-| Setting | When it is shown | What it does | Preselected |
-|---|---|---|---|
-| **Put unused tabs to sleep** | The operating system can move a single tab out of memory. FuriOS supports this, for example. | Tabs that have not been used for 1.5 minutes are moved out of memory. They stay open and signed in, and they appear without reloading when they are selected. | Yes |
-| **Memory budget for Firefox** | The operating system cannot do this. The setting becomes available after **Check** has read the memory of the device. | Tabs that have not been used for 1.5 minutes are unloaded when Firefox uses more than about a fifth of the memory. They stay in the tab bar and reload when they are selected. | No |
+| Setting | Effect | Requirement |
+|---|---|---|
+| **Put unused tabs to sleep** | Less memory, no reloading | Linux 5.10 or newer, or FuriOS |
+| **Memory budget for Firefox** | Less memory, tabs reload | Other systems, after **Check** |
 
-On systems that use ZFS, the memory budget is shown as not available, because ZFS reports too little free memory.
+**Put unused tabs to sleep:** unused tabs are moved out of memory. They stay open and signed in, and they appear without reloading when they are selected. The setting is preselected and needs compressed memory or swap space.
 
-The visible tab and tabs that play sound or are used for calls always stay active.
+**Memory budget for Firefox:** tabs that have not been used for 1.5 minutes are unloaded when Firefox uses more than about a fifth of the memory. They stay in the tab bar and reload when they are selected. The setting is optional. It is not available on systems that use ZFS, because ZFS reports too little free memory.
+
+**Active tabs:** the visible tab and tabs that play sound or are used for calls always stay active.
+
+**Time before sleep:** the more memory a device has, the later its tabs go to sleep. When less than a quarter of the memory is free, the time is 1.5 minutes on every device.
+
+| Memory | Time before sleep |
+|---|---|
+| Up to 8 GB | 1.5 minutes |
+| Up to 16 GB | 15 minutes |
+| More than 16 GB | 1 hour |
 
 ## Isolation
 
@@ -65,17 +75,17 @@ Firefox keeps the cookies of every website apart and runs each website in its ow
 
 Some protective settings break websites or remove useful functions. They are listed but not preselected. The app states the reason for each one, and each can be overridden individually. Examples:
 
-| Setting | Reason |
+| Setting | Effect |
 |---|---|
-| Search suggestions | No suggestions appear while typing |
-| Video calls (WebRTC) | Video calls in the browser stop working |
-| 3D graphics (WebGL) | Games and 3D pages fail |
-| Strong disguise of the device | Captchas and sign-ins fail on some websites |
-| Google's lists of dangerous websites | They warn of fake bank pages and malware, but Firefox contacts Google for them |
+| Search suggestions | No suggestions appear while typing. |
+| Video calls (WebRTC) | Video calls in the browser stop working. |
+| 3D graphics (WebGL) | Games and 3D pages fail. |
+| Strong disguise of the device | Captchas and sign-ins fail on some websites. |
+| Google's lists of dangerous websites | Firefox no longer warns of fake bank pages and malware. |
 
 ## Installation
 
-**Package:** available under [Releases](https://github.com/CaptainMorgan12/Ghost_Prefs/releases/latest) for Debian 12 and newer, Ubuntu 24.04 and newer, and FuriOS.
+**Package:** available under [Releases](https://github.com/CaptainMorgan12/Ghost_Prefs/releases/latest) for Debian 12 and newer, Ubuntu 24.04 and newer, Linux Mint 22 and FuriOS.
 
 | Processor | File |
 |---|---|
@@ -108,30 +118,33 @@ Removal: **Revert** (it also stops the service for sleeping tabs), then `sudo ap
 - **New Firefox versions:** **Check** scans all settings for privacy-related keywords, for example battery, clipboard or cookie, and lists new ones. Nothing is changed without a decision.
 - **Google:** the warnings about dangerous websites use lists that Firefox regularly downloads from Google. For suspicious pages, Google also receives a small part of a fingerprint of the address, not the address itself. For unknown downloaded programs, Google receives the name, address, size and fingerprint. Both can be disabled under **Google**; Firefox then no longer warns.
 - **Limits:** websites still see the IP address. Ghost_Prefs is not a VPN and not an ad blocker.
+- **Sleeping tabs:** the work is done by a small helper program, `ghost-prefs-pageout`. The package gives it one right (`CAP_SYS_NICE`), which Linux requires for this function. The helper accepts only background tabs of Firefox that belong to the same user, and refuses everything else.
 - **Privacy:** the app sends no data. **Check** also reads how much memory the device has and uses; the result stays on the device.
 
 ## Figures
 
-| | |
+| Figure | Value |
 |---|---|
-| Based on | Firefox ESR 153.8 |
-| Settings in this version | about 5,700, all scanned for privacy-related keywords |
-| Listed | 240 settings in 128 entries |
-| Recommended | 81 settings, and sleeping tabs where the system supports them |
+| Firefox version | ESR 153.8 |
+| Settings in Firefox | About 5,700, all scanned for privacy-related keywords |
+| Listed settings | 240 in 128 entries |
+| Recommended settings | 81, and sleeping tabs where the system supports them |
 | Sources | Mozilla's documentation and source code, arkenfox, Betterfox, LibreWolf and other public lists |
 
 ## Test status
 
-Tested with Firefox ESR 153 on Debian:
+Tested with Firefox ESR 153 on Debian, unless stated otherwise:
 
 - **Telemetry:** with the recommended settings, Firefox contacted no report server in two sessions of 12 and 7 minutes, including shutdown.
 - **Start page:** no ads, articles or weather. A few old pictures may still load at the first start after Override.
 - **Revert:** the previous values are restored. Tested for each entry.
 - **Contacts:** within 150 seconds after the start, an untouched Firefox contacted 23 servers, with the recommended settings 11.
 - **Websites:** no difference on 49 websites and 5 captcha pages, compared with an untouched Firefox. Sign-in and captcha pages were opened, not used.
-- **Packages:** version 0.3.5 was installed, started and removed on clean systems with Debian 12, 13 and forky, Ubuntu 24.04 and 26.04, and FuriOS (ARM systems emulated). Version 0.3.6 was also installed and used on a phone with FuriOS.
+- **Systems:** version 0.3.11 was built, installed, used and removed on clean systems with Debian 12, Ubuntu 24.04 and 26.04, and the desktop and Firefox package of Linux Mint 22.3. On Arch Linux, it was built from source. Earlier versions were also used on a phone with FuriOS.
+- **Firefox versions:** ESR 153 and version 162, as a package, from Mozilla and as a Snap. For version 162, **Check** also lists settings that are not reviewed yet.
+- **Sleeping tabs:** on each of these systems, five of six large tabs went to sleep, and their memory usage dropped from about 650 MB to 150 MB. Selected again, they responded within 30 milliseconds, without reloading.
 
-Not tested yet: other Firefox versions, forks, Flatpak and Snap. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Not tested yet: forks and Flatpak. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 **Bugs and missing settings:** [report an issue](https://github.com/CaptainMorgan12/Ghost_Prefs/issues/new), also available in the app under **Help**.
 

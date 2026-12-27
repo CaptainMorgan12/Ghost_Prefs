@@ -8,7 +8,10 @@ for (const n of b.getChildList("")) out.push([n, {32: "string", 64: "int", 128: 
 return [Services.appinfo.version, out];
 )js";
 
-Scan::Scan(const Profile &p, const QByteArray &probe, QObject *parent) : QObject(parent), m_profile(p), m_probe(probe) {
+static bool snap(const Profile &p) { return p.exe.startsWith("/snap/bin/"); }
+
+Scan::Scan(const Profile &p, const QByteArray &probe, QObject *parent) : QObject(parent), m_profile(p), m_probe(probe),
+    m_dir((snap(p) ? QDir::homePath() + "/snap/" + p.exe.section('/', -1) + "/common" : QDir::tempPath()) + "/ghost-prefs-XXXXXX") {      // a Snap cannot read /tmp of the system
     m_try.setInterval(400);
     m_limit.setSingleShot(true);
     connect(&m_try, &QTimer::timeout, this, [this] { if (m_sock.state() == QAbstractSocket::UnconnectedState) m_sock.connectToHost("127.0.0.1", quint16(m_port)); });
@@ -36,10 +39,12 @@ void Scan::start() {
                     "user_pref(\"network.proxy.socks_port\", 9);\nuser_pref(\"network.proxy.socks_remote_dns\", true);\n").arg(m_port).toUtf8());
     f.close();
     QProcessEnvironment e = QProcessEnvironment::systemEnvironment();
-    for (const char *n : {"DISPLAY", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS"}) e.remove(n);
-    e.insert("HOME", m_dir.path());
-    e.insert("XDG_CONFIG_HOME", m_dir.path());
-    e.insert("XDG_CACHE_HOME", m_dir.path());
+    for (const char *n : {"DISPLAY", "WAYLAND_DISPLAY"}) e.remove(n);
+    e.insert("MOZ_REMOTE_ALLOW_SYSTEM_ACCESS", "1");      // newer versions of Firefox ask for this in place of --remote-allow-system-access
+    if (!snap(m_profile)) {                     // a Snap needs both to start, and keeps to its own folders anyway
+        e.remove("DBUS_SESSION_BUS_ADDRESS");
+        for (const char *n : {"HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"}) e.insert(n, m_dir.path());
+    }
     m_proc.setProcessEnvironment(e);
     m_proc.setStandardOutputFile(QProcess::nullDevice());
     m_proc.setStandardErrorFile(QProcess::nullDevice());

@@ -3,10 +3,13 @@
 #include <unistd.h>
 
 // Tabs in the background go to sleep instead of being unloaded: their memory is moved out (compressed, or to the swap space of the system) and comes back by itself when the tab is selected.
-// Runs as a service of the user (ghost-prefs --sleep-tabs). Closes nothing, changes no file. Needs a kernel with /proc/<pid>/reclaim, as on many phones.
+// Runs as a service of the user (ghost-prefs --sleep-tabs). Closes nothing, changes no file. Two ways, whichever the system has:
+// /proc/<pid>/reclaim (kernels of many phones), or ghost-prefs-pageout (process_madvise, Linux 5.10 and newer).
 struct Sleep {
     static constexpr const char *SERVICE = "ghost-prefs-tabs.service";
-    static bool possible() { return qEnvironmentVariableIsSet("GHOST_PREFS_RECLAIM") ? qEnvironmentVariableIntValue("GHOST_PREFS_RECLAIM") : QFile::exists("/proc/self/reclaim") && QFile::exists("/run/systemd/system") && read("/proc/swaps").count('\n') > 1; }
+    static bool possible() { static const bool yes = find(); return yes; }
+    static bool find() { return qEnvironmentVariableIsSet("GHOST_PREFS_RECLAIM") ? qEnvironmentVariableIntValue("GHOST_PREFS_RECLAIM") : QFile::exists("/run/systemd/system") && read("/proc/swaps").count('\n') > 1 && (QFile::exists("/proc/self/reclaim") || (QFile::exists(helper()) && QProcess::execute(helper(), {"--test"}) == 0)); }
+    static QString helper() { return qEnvironmentVariable("GHOST_PREFS_PAGEOUT", "/usr/libexec/ghost-prefs-pageout"); }
     static bool enabled() { const QFileInfo i(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/systemd/user/default.target.wants/" + SERVICE); return i.isSymLink() || i.exists(); }
     static bool enable(bool on) {
         QProcess p;
@@ -14,6 +17,13 @@ struct Sleep {
         return p.waitForFinished(20000) && enabled() == on;
     }
 
+    static int after(int total) { return total <= 8700 ? 90 : total <= 17400 ? 900 : 3600; }      // seconds in the background before a tab goes to sleep: the more memory (MB), the later
+    static QString time(int seconds) { return seconds < 120 ? "1.5 minutes" : seconds < 3600 ? QString("%1 minutes").arg(seconds / 60) : "one hour"; }
+    static QPair<int, int> memory() {              // MB: all, available
+        int all = 0, free = 0;
+        for (const QByteArray &l : read("/proc/meminfo").split('\n')) { const int mb = int(l.simplified().split(' ').value(1).toLongLong() / 1024); if (l.startsWith("MemTotal:")) all = mb; if (l.startsWith("MemAvailable:")) free = mb; }
+        return {all, free};
+    }
     static bool isTab(QByteArray line) {           // the parts are separated by zeros (Firefox 153) or by spaces (151)
         const QList<QByteArray> c = line.replace('\0', ' ').simplified().split(' ');
         return c.size() > 2 && c.first().contains("firefox") && c.contains("-contentproc") && c.last() == "tab";
@@ -23,6 +33,9 @@ struct Sleep {
         QHash<int, bool> known;                    // process -> a tab?
         QHash<int, qint64> since;                  // in the background since
         QSet<int> done, seen;                      // done: asleep, not touched again until the tab was selected
+        QHash<int, int> owner;                     // process -> main process of its browser
+        QSet<int> marks;                           // browsers that mark their tabs: one below 200 was seen. Without it the visible tab could not be told apart
+        const QByteArray only = qgetenv("GHOST_PREFS_GROUP");      // for tests: one browser only
         QElapsedTimer clock;
         clock.start();
         qint64 last = 0, look = -300000;
@@ -33,26 +46,28 @@ struct Sleep {
             if (all) look = now;
             QSet<int> here;
             for (const QString &d : QDir("/proc").entryList({"[0-9]*"}, QDir::Dirs)) here << d.toInt();
-            for (int p : known.keys()) if (!here.contains(p)) known.remove(p), since.remove(p), done.remove(p);
-            for (int p : std::as_const(here)) if (!known.contains(p) && (all || !seen.contains(p))) known[p] = tab(p);
+            for (int p : known.keys()) if (!here.contains(p)) known.remove(p), since.remove(p), done.remove(p), owner.remove(p);
+            for (int p : std::as_const(here)) if (!known.contains(p) && (all || !seen.contains(p))) if ((known[p] = tab(p))) owner[p] = browser(p);
+            for (int p : QSet<int>(marks)) if (!here.contains(p)) marks.remove(p);
             seen = here;
             QList<QPair<int, int>> due;                     // MB, process
             bool any = false;
+            const auto [all_, free] = memory();
+            const qint64 wait = qEnvironmentVariableIsSet("GHOST_PREFS_AFTER") ? qEnvironmentVariableIntValue("GHOST_PREFS_AFTER") * 1000 : free < all_ / 4 ? 90000 : after(all_) * 1000;      // sooner while memory is getting short
             for (auto i = known.begin(); i != known.end(); ++i) {
-                if (!i.value()) continue;
-                if (read(QString("/proc/%1/oom_score_adj").arg(i.key())).trimmed().toInt() < 200) { since.remove(i.key()), done.remove(i.key()); continue; }      // Firefox itself marks tabs in the background; visible ones, sound and calls have less
+                if (!i.value() || (!only.isEmpty() && !read(QString("/proc/%1/cgroup").arg(i.key())).contains(only))) continue;
+                if (read(QString("/proc/%1/oom_score_adj").arg(i.key())).trimmed().toInt() < 200) { since.remove(i.key()), done.remove(i.key()), marks << owner.value(i.key()); continue; }      // Firefox itself marks tabs in the background; visible ones, sound and calls have less
                 any = true;
                 if (!since.contains(i.key())) since[i.key()] = now;
-                if (done.contains(i.key()) || now - since[i.key()] < 90000) continue;
-                if (const int mb = memory(i.key()); mb >= 20) due << qMakePair(mb, i.key());
+                if (done.contains(i.key()) || now - since[i.key()] < wait || !marks.contains(owner.value(i.key()))) continue;
+                if (const int mb = used(i.key()); mb >= 20) due << qMakePair(mb, i.key());
             }
             std::sort(due.rbegin(), due.rend());            // the largest first, one at a time
             const bool calm = busy() < 0.4;
             const bool saving = sysconf(_SC_NPROCESSORS_ONLN) * 2 < sysconf(_SC_NPROCESSORS_CONF);      // most cores switched off: the screen is off, nobody waits for memory
-            if (!due.isEmpty() && (memoryShort() || (!saving && (calm || now - last >= 120000)))) {      // waits while the device is busy, then works at normal priority: a tab must not be stuck half asleep when it is selected
+            if (!due.isEmpty() && (free < all_ * 15 / 100 || (!saving && (calm || now - last >= 120000)))) {      // waits while the device is busy, then works at normal priority: a tab must not be stuck half asleep when it is selected
                 done << due.first().second;
-                QFile f(QString("/proc/%1/reclaim").arg(due.first().second));
-                if (f.open(QIODevice::WriteOnly)) f.write("anon"), f.close();
+                out(due.first().second);
                 last = clock.elapsed();
                 busy();
             }
@@ -61,14 +76,18 @@ struct Sleep {
     }
 
 private:
+    static void out(int p) {
+        QFile f(QString("/proc/%1/reclaim").arg(p));
+        if (f.exists()) { if (f.open(QIODevice::WriteOnly | QIODevice::Unbuffered)) f.write("anon"); }
+        else QProcess::execute(helper(), {QString::number(p)});
+    }
     static QByteArray read(const QString &path) { QFile f(path); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray(); }
     static bool tab(int p) { return isTab(read(QString("/proc/%1/cmdline").arg(p))); }
-    static int memory(int p) { for (const QByteArray &l : read(QString("/proc/%1/status").arg(p)).split('\n')) if (l.startsWith("RssAnon:")) return int(l.simplified().split(' ').value(1).toLongLong() / 1024); return 0; }
-    static bool memoryShort() {
-        qint64 all = 0, free = 0;
-        for (const QByteArray &l : read("/proc/meminfo").split('\n')) { const qint64 v = l.simplified().split(' ').value(1).toLongLong(); if (l.startsWith("MemTotal:")) all = v; if (l.startsWith("MemAvailable:")) free = v; }
-        return free < all * 15 / 100;
+    static int browser(int p) {                    // up the family tree to the first process that is not a helper of the browser
+        for (int k = 0; k < 8 && read(QString("/proc/%1/cmdline").arg(p)).contains("-contentproc"); ++k) p = read(QString("/proc/%1/stat").arg(p)).split(')').last().simplified().split(' ').value(1).toInt();
+        return p;
     }
+    static int used(int p) { for (const QByteArray &l : read(QString("/proc/%1/status").arg(p)).split('\n')) if (l.startsWith("RssAnon:")) return int(l.simplified().split(' ').value(1).toLongLong() / 1024); return 0; }
     static double busy() {                         // share of time the processor worked since the last call
         static qint64 idle = 0, total = 0;
         const QList<QByteArray> v = read("/proc/stat").split('\n').value(0).simplified().split(' ');

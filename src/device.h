@@ -57,13 +57,14 @@ struct Device {
     }
     void asleep(Line *l) const {                   // the better way, where the system can do it: tabs sleep, unloading only when memory is nearly used up
         l->title = "Put unused tabs to sleep", l->group = true, l->tick = true;
-        l->benefit = "With many tabs, Firefox takes most of the memory of a small device, and other programs such as navigation lack it. With Override, a tab not used for 1.5 minutes is moved out of memory. It stays open and signed in and comes back without loading when selected. The visible tab and tabs with sound or calls are left alone.";
-        l->risk = "A sleeping tab needs a moment to appear. Putting it to sleep takes processor time once, about 3 seconds for a large tab on a phone. A small service of the user runs in the background.";
+        const int all = Sleep::memory().first;
+        const QString time = Sleep::time(Sleep::after(all));
+        l->benefit = "This option can reduce the memory usage of Firefox by about half. Tabs that have not been used for " + time + " are moved out of memory. They stay open and signed in, and they appear without reloading when they are selected. The freed memory is available to other apps, such as navigation or the camera. The visible tab and tabs that play sound or are used for calls always stay active.";
+        l->risk = "A sleeping tab needs a short moment to appear. Moving a large tab out of memory can take up to about 3 seconds of processor time. The work is done by a small background service, which uses about 5 MB of memory.";
         QList<Setting> s{{"ghost-prefs.sleep-tabs", "bool", "true", "false", "service", {}, "Service that puts tabs to sleep"}};
-        for (const Setting &x : l->settings) if (x.name != "browser.tabs.min_inactive_duration_before_unload") s << x;
-        for (Setting &x : s) if (x.name.endsWith("threshold_percent")) x.value = "20", x.what = "Unload tabs only when less than this is free, in percent";
+        for (Setting x : l->settings) if (x.name.endsWith("unloadOnLowMemory")) x.what = "Unload tabs as a last resort, when memory is nearly used up", s << x;      // the limit is the one of Firefox
         l->settings = s;
-        l->device = "The system of this device can move single tabs out of memory. Measured on a phone with 7.5 GB: 2.6 GB with all tabs loaded, 1.2 GB with the unused ones asleep.";
+        l->device = QString("This device supports sleeping tabs. With %1 GB of memory, tabs go to sleep after %2%3. On the phone used for testing, the memory usage of Firefox dropped from 2.6 GB to 1.2 GB.").arg(QString::number(all / 1024., 'f', 1), time, all > 8700 ? ", or after 1.5 minutes while less than a quarter of the memory is free" : "");
     }
     void apply(Line *l) const {                    // the line about memory: value, and whether it fits this device
         if (Sleep::possible()) return asleep(l);

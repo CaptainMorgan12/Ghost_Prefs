@@ -3,6 +3,7 @@
 #include <QtTest/QtTest>
 
 int main(int argc, char **argv) {
+    if (!qEnvironmentVariableIsSet("GHOST_PREFS_RECLAIM")) qputenv("GHOST_PREFS_RECLAIM", "0");      // the same result on every computer
     QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QApplication app(argc, argv);
     const QString d = argc > 1 ? argv[1] : ".";
@@ -195,6 +196,7 @@ int main(int argc, char **argv) {
     {                                                 // memory budget: threshold from the memory of the device, one check box for all three
         const auto wrong = [&](bool x, const char *what) { if (x) ++bad, QTextStream(stdout) << "BAD memory: " << what << '\n'; };
         wrong(Device::threshold(7669, 2284) != 50 || Device::threshold(7669, 991) != 60 || Device::threshold(13477, 4254) != 48 || Device::threshold(1900, 900) != 30 || Device::threshold(0, 0) != 0, "threshold");
+        wrong(Sleep::after(3900) != 90 || Sleep::after(7669) != 90 || Sleep::after(13477) != 900 || Sleep::after(32000) != 3600 || Sleep::time(90) != "1.5 minutes" || Sleep::time(900) != "15 minutes", "time before sleep");
         const QByteArray parts = "/usr/lib/firefox/firefox -contentproc -isForBrowser -appDir /usr/lib/firefox/browser 27 tab";
         wrong(!Sleep::isTab(parts + '\0') || !Sleep::isTab(QByteArray(parts).replace(' ', '\0') + '\0') || Sleep::isTab(QByteArray(parts).replace(" tab", " rdd")) || Sleep::isTab("/usr/lib/firefox/firefox\0") || Sleep::isTab("/usr/bin/nano tab"), "a tab is recognised in both forms");
         const auto find = [&] { for (int k = 0; k < tree->topLevelItemCount(); ++k) if (tree->topLevelItem(k)->data(0, Qt::UserRole).toString() == "memory-budget") return tree->topLevelItem(k); return static_cast<QTreeWidgetItem *>(nullptr); };
@@ -206,7 +208,7 @@ int main(int argc, char **argv) {
             i = find();
             wrong(i->checkState(0) == Qt::PartiallyChecked || i->checkState(0) == was || i->child(0)->checkState(0) != i->child(2)->checkState(0), "one of the three alone");
             i->setCheckState(0, was), app.processEvents();
-        } else {
+        } else if (!Sleep::possible()) {
             i->setCheckState(0, Qt::Checked), app.processEvents(), i = find();
             wrong(i->checkState(0) != Qt::Unchecked || i->text(2) != "After Check", "before Check it cannot be selected"), tree->setCurrentItem(i), shot("14-memory");
         }

@@ -16,7 +16,6 @@ static const char *word(St s) {
     case St::Yours: return "set manually";
     case St::Changed: return "changed since";
     case St::Locked: return "fixed by the system";
-    case St::Missing: return "not in this version";
     }
     return "";
 }
@@ -80,18 +79,26 @@ static int commandLine(QCoreApplication &app) {
                 if (ask.isEmpty() ? !l.tick : !ask.contains(l.id)) continue;
                 const QString why = store.reason(l, s);
                 const St x = store.state(s);
-                if (why.isEmpty() || (p.isSet("force") && l.hold.isEmpty() && s.write != "show" && x != St::Missing && x != St::Locked && !store.untouchable(s))) { if (store.needs(s, !ask.isEmpty())) list << qMakePair(l, s); }
+                if (why.isEmpty() || (p.isSet("force") && l.hold.isEmpty() && s.write != "show" && x != St::Locked && !store.untouchable(s))) { if (store.needs(s, !ask.isEmpty())) list << qMakePair(l, s); }
                 else out << "left out: " << s.name << " (" << why << ")\n";
             }
         int n = 0;
         if (const QString e = store.override_(list, &n); !e.isEmpty()) return fail(e);
         if (!store.note.isEmpty()) out << store.note << '\n';
+        if (const QStringList old = store.leftovers(); !old.isEmpty()) {
+            QStringList kept;
+            int k = 0;
+            if (const QString e = store.revert(old, &k, &kept); !e.isEmpty()) return fail(e);
+            out << k - kept.size() << " settings of earlier versions restored\n";
+            for (const QString &x : kept) out << "not restored, changed since: " << x << '\n';
+        }
         out << n << " settings written, in effect after the next start of the browser" << (prof.running() ? " (it is open now)" : "") << '\n';
         return 0;
     }
     if (p.isSet("revert")) {
         QStringList names, kept;
         for (const Line &l : lines) for (const Setting &s : l.settings) if (ask.isEmpty() || ask.contains(l.id)) names << s.name;
+        if (ask.isEmpty()) names << store.leftovers();
         int n = 0;
         if (const QString e = store.revert(names, &n, &kept); !e.isEmpty()) return fail(e);
         out << n << " settings restored" << (prof.running() ? ", in effect after the next start of the browser (it is open now)" : "") << '\n';
@@ -133,7 +140,7 @@ static int commandLine(QCoreApplication &app) {
         int good = 0, bad = 0;
         for (const Line &l : lines)
             for (const Setting &s : l.settings)
-                if (store.ours(s.name)) {
+                if (store.ours(s.name) && !(store.unlisted(s) && store.effective(s.name).isEmpty())) {
                     const bool ok = store.effective(s.name) == s.value;
                     ++(ok ? good : bad);
                     if (!ok) out << "NOT in use: " << s.name << " is " << store.effective(s.name) << '\n';

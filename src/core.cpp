@@ -138,6 +138,7 @@ static void addProfile(const QString &base, const QString &path, const QString &
     if (!p.never)
         for (const QString &x : {a.value("RemotingName"), a.value("Name").toLower(), QString("firefox"), QString("firefox-esr")})
             if (p.exe.isEmpty() && !x.isEmpty() && QFileInfo(p.dir + '/' + x).isFile() && QFileInfo(p.dir + '/' + x).isExecutable()) p.exe = p.dir + '/' + x;
+    if (const QString x = "/snap/bin/" + p.dir.section('/', 2, 2); p.dir.startsWith("/snap/") && QFile::exists(x)) p.exe = x;      // a Snap only runs in its own surroundings when it is started this way
     p.used = QFileInfo(p.path + "/prefs.js").lastModified();
     *out << p;
 }
@@ -300,7 +301,6 @@ QString Store::defaultOf(const Setting &s) const { return m_known.contains(s.nam
 
 St Store::state(const Setting &s) const {
     if (s.write == "service") return Sleep::enabled() ? (ours(s.name) ? St::Applied : St::Already) : ours(s.name) ? St::Changed : St::Open;
-    if (!m_known.isEmpty() && !m_known.contains(s.name) && !s.def.isEmpty()) return St::Missing;
     const QString cur = m_prefs.value(s.name), def = defaultOf(s), eff = cur.isEmpty() ? def : cur;
     if (m_known.value(s.name).locked) return def == s.value ? St::Already : St::Locked;
     if (undoing(s.name) && (m_waiting || !m_block.contains(s.name))) return St::Back;
@@ -308,6 +308,7 @@ St Store::state(const Setting &s) const {
         const QJsonObject o = m_state.value(s.name).toObject();
         if (m_waiting && (o.contains("new") ? o["new"].toBool() : eff != s.value)) return St::Next;      // only what was written since the last start
         if (m_early && m_block.value(s.name) == s.value) return St::Applied;      // read from user.js at the start, prefs.js is still the old one
+        if (cur.isEmpty() && (m_block.value(s.name) == s.value || unlisted(s))) return St::Applied;      // not in prefs.js: set again at every start and used by the browser by itself meanwhile, or removed by a version that no longer has it
         return eff == s.value || (cur.isEmpty() && m_known.isEmpty()) ? St::Applied : St::Changed;   // the browser does not store what equals its default, and before a check we do not know that default
     }
     if (eff == s.value) return St::Already;
@@ -347,7 +348,6 @@ bool Store::untouchable(const Setting &s) const { return s.inuse.endsWith('!') &
 QString Store::reason(const Line &l, const Setting &s) const {
     const St t = state(s);
     if (!l.hold.isEmpty() && !ours(s.name)) return "not on this device: " + l.hold;
-    if (t == St::Missing) return "not in this version of the browser";
     if (s.write == "show") return "part of the browser, only shown here";
     if (t == St::Locked) return "fixed by the system";
     if (!ours(s.name) && !s.inuse.isEmpty() && inUse(s.inuse))
@@ -456,6 +456,7 @@ QString Store::override_(const QList<QPair<Line, Setting>> &list, int *done) {
         if (s.write == "service" && !Sleep::enabled() && !Sleep::enable(true)) { note = "The service for sleeping tabs could not be started: systemctl --user enable --now " + QString(Sleep::SERVICE); continue; }
         QJsonObject o = m_state.value(s.name).toObject();
         if (!m_state.contains(s.name)) o["old"] = m_prefs.value(s.name), o["first"] = m_openSince;      // first: written in this session of the browser, not in effect in it
+        o["before"] = m_prefs.value(s.name);     // what the browser has now: the first value, or the one applied earlier
         const bool same = undoing(s.name) && o["value"].toString() == s.value;      // reverted a moment ago, still in effect
         o.remove("undo");
         const QString write = m_own.contains(s.name) && m_own[s.name] != s.value ? QString("fixed") : s.write;      // a line of the user's own in user.js would win at every start: ours goes below it
@@ -467,6 +468,13 @@ QString Store::override_(const QList<QPair<Line, Setting>> &list, int *done) {
         ++*done;
     }
     return save(withBlock(m_userText, m_block), prefs);
+}
+
+QStringList Store::leftovers() const {         // applied earlier, no longer on the list: for example the memory budget, replaced by sleeping tabs
+    QStringList o;
+    for (const QString &k : m_state.keys())
+        if (ours(k) && std::none_of(m_lines.begin(), m_lines.end(), [&](const Line &l) { return std::any_of(l.settings.begin(), l.settings.end(), [&](const Setting &s) { return s.name == k; }); })) o << k;
+    return o;
 }
 
 void Store::settle() {
@@ -481,13 +489,13 @@ void Store::settle() {
     QByteArray prefs = m_prefsText;
     for (const QString &n : once()) {
         const QJsonObject o = m_state.value(n).toObject();
-        if (waiting && m_prefs.value(n) == o["old"].toString()) setPref(&prefs, n, o["value"].toString());    // started since: in use already, or changed by hand
+        if (const QString cur = m_prefs.value(n); waiting && (cur == o["old"].toString() || cur == o["before"].toString())) setPref(&prefs, n, o["value"].toString());    // started since: in use already, or changed by hand
         m_block.remove(n);
     }
     for (const QString &n : undo()) {                        // not started since: restored here. Started since: user.js has done it
         const QJsonObject o = m_state.value(n).toObject();
         const QString cur = m_prefs.value(n), old = o["old"].toString();
-        if ((waiting || !m_block.contains(n)) && (cur == o["value"].toString() || (cur.isEmpty() && !old.isEmpty()))) setPref(&prefs, n, old);
+        if ((waiting || !m_block.contains(n)) && (cur == o["value"].toString() || (o.contains("before") && cur == o["before"].toString()) || (cur.isEmpty() && !old.isEmpty()))) setPref(&prefs, n, old);
         m_block.remove(n);
         m_state.remove(n);
     }
@@ -526,17 +534,18 @@ QString Store::revert(const QStringList &names, int *done, QStringList *kept) {
             continue;
         }
         const QString value = o["value"].toString(), old = o["old"].toString(), cur = m_prefs.value(n);
-        const bool changed = !cur.isEmpty() && cur != value && cur != old;      // somebody changed it since: not ours any more
+        const bool earlier = !cur.isEmpty() && cur == o["before"].toString();     // a new value is waiting, the one applied before it is still there
+        const bool changed = !cur.isEmpty() && cur != value && cur != old && !earlier;      // somebody changed it since: not ours any more
         m_block.remove(n);
         ++*done;
         if (changed) *kept << n;
         else if (open && o["first"].toString() != m_openSince) {      // in effect in the open browser, which keeps prefs.js in memory: user.js sets the old value at the next start
-            const QString back = old.isEmpty() ? defaults.value(n) : old;
+            const QString back = !old.isEmpty() ? old : defaults.contains(n) ? defaults[n] : m_known.value(n).def;
             if (!back.isEmpty()) m_block[n] = back;                   // without a known default: settle() does it when the browser is closed
             o["undo"] = true, o["new"] = false;
             m_state[n] = o;
             continue;
-        } else if (!open && (cur == value || (cur.isEmpty() && !old.isEmpty() && defaults.value(n) == value))) setPref(&prefs, n, old);   // the browser does not store what equals its default
+        } else if (!open && (cur == value || earlier || (cur.isEmpty() && !old.isEmpty() && defaults.value(n) == value))) setPref(&prefs, n, old);   // the browser does not store what equals its default
         m_state.remove(n);
     }
     return save(withBlock(m_userText, m_block), prefs);
