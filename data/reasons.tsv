@@ -389,7 +389,6 @@ browser.newtabpage.activity-stream.section.highlights.includeBookmarks	Appearanc
 browser.newtabpage.activity-stream.section.highlights.includeDownloads	Covered by: Ads, news and weather on the start page.
 browser.newtabpage.activity-stream.section.highlights.includeVisited	Covered by: Ads, news and weather on the start page.
 browser.newtabpage.activity-stream.sectionsLearnMore.url	Sends nothing by itself, only after a click.
-browser.newtabpage.activity-stream.showSponsoredCheckboxes	Covered by: Ads, news and weather on the start page.
 browser.newtabpage.activity-stream.sov.amp.allocation	Covered by: Ads, news and weather on the start page.
 browser.newtabpage.activity-stream.sov.frecency.allocation	Covered by: Ads, news and weather on the start page.
 browser.newtabpage.activity-stream.sov.frecency.exposure	Covered by: Ads, news and weather on the start page.

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.12 (2026-12-27)
+
+- Added: the switch "Support Firefox" is turned off together with the ads on the start page
+- Added: the selection is kept when the app is closed without Override
+- Added: the number of pending settings below the list is a link that shows only these settings. The state says "after restart" until Firefox has been restarted
+- Changed: the daily add-on report to Mozilla and error reports of websites to other companies are turned off by default
+- Changed: "Loading before a click" and "Country lookup" are turned off by default, because both reveal the IP address without a need
+- Changed: search suggestions, trending searches and the news page after updates are turned off by default. Settings that were changed manually in Firefox stay
+- Changed: the chatbot in the page menu is turned off by default, unless a chatbot is in use
+- Changed: "Translation of pages" is an entry of its own under AI
+- Changed: wider description, narrower columns; "Exposes data to" is now called "Exposes data"
+- Fixed: AI that was blocked in the settings of Firefox stays blocked, the chatbot in the sidebar included
+
 ## 0.3.11 (2026-12-27)
 
 - Added: sleeping tabs on computers and tablets with Linux 5.10 or newer, not only on phones

@@ -321,6 +321,7 @@ bool Store::inUse(const QString &service) const {
     auto set = [&](const char *n) { const QString x = v(n); return !x.isEmpty() && x != "\"\"" && x != "false" && x != "0"; };
     auto ai = [&](const char *n) { return m_prefs.value(QString("browser.ai.control.") + n) == "\"enabled\""; };
     if (k == "account") return set("services.sync.username") || QFile::exists(profile.path + "/signedInUser.json");
+    if (k == "suggestions") return v("browser.urlbar.suggest.searches") == "true";      // off by default in the address bar: switched on in the settings of the browser
     if (k == "relay") return v("signon.firefoxRelay.feature") == "\"enabled\"";
     if (k == "ai-translation") return ai("translations") || set("browser.translations.mostRecentTargetLanguages") || set("browser.translations.alwaysTranslateLanguages");
     if (k == "ai-pdf") return ai("pdfjsAltText") || v("pdfjs.enableGuessAltText") == "true";
@@ -334,7 +335,7 @@ bool Store::inUse(const QString &service) const {
     return false;
 }
 
-static const QList<QPair<QString, QString>> SERVICES = {{"account", "Mozilla account and Sync"}, {"relay", "Firefox Relay"}, {"ai-translation", "translation"}, {"ai-pdf", "picture descriptions in PDF"},
+static const QList<QPair<QString, QString>> SERVICES = {{"account", "Mozilla account and Sync"}, {"relay", "Firefox Relay"}, {"suggestions", "search suggestions in the address bar"}, {"ai-translation", "translation"}, {"ai-pdf", "picture descriptions in PDF"},
     {"ai-tabs", "tab group suggestions"}, {"ai-links", "key points in link previews"}, {"ai-window", "Smart Window"}, {"ai-chat", "AI chatbot"}, {"video", "copy-protected video"}, {"dns", "own DNS service"}, {"devtools", "developer tools"}};
 
 QStringList Store::services() const {
@@ -349,6 +350,8 @@ QString Store::reason(const Line &l, const Setting &s) const {
     const St t = state(s);
     if (!l.hold.isEmpty() && !ours(s.name)) return "not on this device: " + l.hold;
     if (s.write == "show") return "part of the browser, only shown here";
+    if (s.name == "browser.ai.control.sidebarChatbot" && !ours(s.name) && ((m_prefs.value("browser.ai.control.default") == "\"blocked\"" && !ours("browser.ai.control.default")) || (m_prefs.value("browser.ml.chat.enabled") == "false" && !ours("browser.ml.chat.enabled"))))
+        return "blocked in the settings of the browser";      // this line keeps the chatbot on offer: never against a block by hand
     if (t == St::Locked) return "fixed by the system";
     if (!ours(s.name) && !s.inuse.isEmpty() && inUse(s.inuse))
         for (const auto &x : SERVICES) if (x.first == QString(s.inuse).remove('!')) return "in use: " + x.second;

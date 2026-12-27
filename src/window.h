@@ -84,7 +84,8 @@ public:
         h->setStretchLastSection(false);
         h->setMinimumSectionSize(48);
         const QVariantList w = QSettings("ghost-prefs", "window").value("columns").toList();
-        m_to = w.size() == 2 ? qMax(48, w[0].toInt()) : 135, m_state = w.size() == 2 ? qMax(48, w[1].toInt()) : 118;
+        const auto wide = [t](const char *x) { return t->fontMetrics().horizontalAdvance(QString::fromUtf8(x)) + 14; };      // as narrow as their usual texts allow, the names and the description get the rest
+        m_to = w.size() == 2 ? qMax(48, w[0].toInt()) : wide("\u2002Exposes data") + 4, m_state = w.size() == 2 ? qMax(48, w[1].toInt()) : qMax(wide("Partly on \u2192 off"), wide("Off after restart"));
         t->viewport()->installEventFilter(this), h->viewport()->installEventFilter(this);
         connect(h, &QHeaderView::sectionResized, this, [this](int c, int, int now) {
             if (m_busy || !m_drag || m_tree->isColumnHidden(1)) return;      // only what is moved by hand
@@ -132,7 +133,7 @@ private:
     void fill();
     void searched(const QString &text);
     void mark();                                // words searched for, in the description
-    bool here(const Line &l) const { return searching() ? m_found.contains(l.id) : topic().isEmpty() || l.topic == topic(); }      // is it in the list shown?
+    bool here(const Line &l) const { return searching() ? m_found.contains(l.id) : topic() == "*wait" ? pending(l, 0) || pending(l, 1) : topic().isEmpty() || l.topic == topic(); }      // is it in the list shown?
     bool searching() const { return !m_search->text().trimmed().isEmpty(); }
     void show_();
     void details();
@@ -141,6 +142,9 @@ private:
     void untickRival(const QString &id);
     void select(int what);                      // 0 nothing, 1 recommended, 2 everything in this topic
     void marks();                               // check boxes as in m_ticks
+    QSet<QString> preset() const;               // selected at the start: what is applied, and what is recommended
+    void recall();                              // what was selected or not when the app was closed, without Override: kept per profile, outside of it
+    void remember();
     bool can(const Line &l, const Setting &s) const;
     QString stateText(const Line &l, const QList<Setting> &list) const;
     void apply();
@@ -172,6 +176,7 @@ private:
     QList<Line> m_lines;
     std::unique_ptr<Store> m_store;
     std::unique_ptr<Scan> m_scan;
+    QJsonObject m_kept;
     QSet<QString> m_ticks, m_forced;           // names of settings; forced: ticked by hand although it is in use or set by the user
     QString m_said;
     bool m_restart = false;                    // opened again as soon as it is closed
@@ -186,6 +191,7 @@ private:
     QListWidget *m_topics;
     QLineEdit *m_search;
     Search m_index, m_otherIndex{false};
+    int pending(const Line &l, int what) const;      // settings of this line that change with Override (0), or wait for the next start of the browser (1)
     bool rest() const { return topic() == "*rest"; }      // topic with the settings that are not on our list
     QList<Line> m_others2;                       // one line each, id = * and the name
     QHash<QString, Delta> m_free;                // those that may be changed

@@ -92,7 +92,7 @@ Window::Window() {
 
     m_tree = new QTreeWidget;
     m_tree->setObjectName("settings");
-    m_tree->setHeaderLabels({"\u2002Setting", "\u2002Exposes data to", "\u2002State"});
+    m_tree->setHeaderLabels({"\u2002Setting", "\u2002Exposes data", "\u2002State"});
     m_tree->setIndentation(18);
     m_tree->setStyleSheet("QTreeView { border: 1px solid rgba(127, 127, 127, 90); border-radius: 6px; } QTreeView::item { min-height: 36px; }");
     m_tree->header()->setSectionResizeMode(QHeaderView::Interactive);
@@ -167,14 +167,21 @@ Window::Window() {
     TouchScroll::on(m_text);
     More::on(m_text);
     m_middle = new QBoxLayout(QBoxLayout::LeftToRight);
-    m_split = new Split("description", left, m_text, 62);
+    m_split = new Split("description", left, m_text, 61);
     m_split->foldable();
     m_outer = new Split("topics", m_topics, m_split, 225);
     m_outer->setStretchFactor(0, 0), m_outer->setStretchFactor(1, 1);
     m_middle->addWidget(m_outer, 1);
     m_info = new QLabel;
     m_info->setObjectName("info");
-    connect(m_info, &QLabel::linkActivated, this, [this](const QString &x) { restart(x == "restart"); });
+    connect(m_info, &QLabel::linkActivated, this, [this](const QString &x) {
+        if (x == "restart" || x == "cancel") return restart(x == "restart");
+        const int last = m_topics->count() - 1;
+        if (m_topics->currentRow() == last) show_();
+        else m_topics->setCurrentRow(last);
+        if (m_small) open(List);
+        if (x == "restarting") for (int k = 0; k < m_tree->topLevelItemCount(); ++k) if (m_tree->topLevelItem(k)->text(0).startsWith("Awaiting restart")) m_tree->scrollToItem(m_tree->topLevelItem(k), QAbstractItemView::PositionAtTop);
+    });
     m_info->setWordWrap(true);
     m_info->setContentsMargins(8, 4, 8, 4);
     m_check = new QPushButton("Check");
@@ -405,8 +412,58 @@ void Window::load() {
     m_store->settle();
     const QStringList s = m_store->services();
     m_left->setText("In use, not changed: " + s.join(", ") + ".");
-    for (const Line &l : m_lines) for (const Setting &s : l.settings) if (m_store->ours(s.name) || (l.tick && can(l, s))) m_ticks << s.name;
+    m_ticks = preset();
+    recall();
     fill();
+}
+
+QSet<QString> Window::preset() const {
+    QSet<QString> o;
+    for (const Line &l : m_lines) for (const Setting &s : l.settings) if (m_store->ours(s.name) || (l.tick && can(l, s))) o << s.name;
+    return o;
+}
+
+static QString keptFile() { return storeDir() + "/selection.json"; }
+
+static QJsonObject keptAll() {
+    QFile f(keptFile());
+    return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+}
+
+void Window::recall() {
+    m_kept = keptAll().value(m_store->profile.path).toObject();
+    const QJsonArray on = m_kept["selected"].toArray(), by = m_kept["anyway"].toArray(), off = m_kept["not"].toArray(), back = m_kept["restore"].toArray();
+    for (const auto &x : by) m_forced << x.toString();
+    for (const Line &l : m_lines) for (const Setting &s : l.settings) {
+        const bool ours = m_store->ours(s.name);
+        if (on.contains(s.name) && can(l, s)) m_ticks << s.name;
+        if ((ours ? back : off).contains(s.name)) m_ticks.remove(s.name);      // applied meanwhile by the command line, or restored: then it no longer counts
+    }
+}
+
+void Window::remember() {
+    const QSet<QString> base = preset();
+    QJsonArray on, by, off, back;
+    for (const Line &l : m_lines) for (const Setting &s : l.settings) {        // only what differs: a new version can still recommend something new
+        const bool is = m_ticks.contains(s.name), ours = m_store->ours(s.name);
+        if (is && !ours && (!l.tick || m_forced.contains(s.name))) on << s.name;
+        if (is && !ours && m_forced.contains(s.name)) by << s.name;
+        if (!is && base.contains(s.name)) (ours ? back : off) << s.name;
+    }
+    QJsonObject o;
+    if (!on.isEmpty()) o["selected"] = on;
+    if (!by.isEmpty()) o["anyway"] = by;
+    if (!off.isEmpty()) o["not"] = off;
+    if (!back.isEmpty()) o["restore"] = back;
+    if (o == m_kept) return;
+    QJsonObject all = keptAll();
+    for (const QString &k : all.keys()) if (!QFileInfo::exists(k)) all.remove(k);      // profiles that are gone
+    if (o.isEmpty()) all.remove(m_store->profile.path);
+    else all[m_store->profile.path] = o;
+    QDir().mkpath(storeDir());
+    QSaveFile f(keptFile());
+    if (f.open(QIODevice::WriteOnly)) f.write(QJsonDocument(all).toJson()), f.commit();
+    m_kept = o;
 }
 
 const Line *Window::line(QTreeWidgetItem *i) const {
@@ -484,7 +541,9 @@ void Window::fill() {                            // topics with the number of se
             i->setData(Qt::UserRole, n);
         }
         (new QListWidgetItem("Other settings", m_topics))->setData(Qt::UserRole, "*rest");
-        m_topics->setCurrentRow(at < m_topics->count() ? at : 1);
+        auto *wait = new QListWidgetItem("Pending", m_topics);
+        wait->setData(Qt::UserRole, "*wait"), wait->setHidden(true);
+        m_topics->setCurrentRow(at < m_topics->count() - 1 ? at : 1);
     }
     if (searching()) return searched(m_search->text());
     show_();
@@ -546,6 +605,13 @@ void Window::show_() {
             for (const QString &id : m_found) for (const Line &l : m_lines) if (l.id == id) add(l);
             for (const QString &id : m_foundOthers) other(id);
             m_tree->setCurrentItem(m_tree->topLevelItem(n ? 1 : 0));
+        } else if (topic() == "*wait") {
+            const char *const names[] = {"Awaiting Override", "Awaiting restart of Firefox"};
+            for (int k = 0; k < 2; ++k) {
+                bool any = false;
+                for (const Line &l : m_lines) if (pending(l, k)) { if (!any) any = true, head(names[k]); add(l); }
+            }
+            if (!m_tree->topLevelItemCount()) head("Nothing is pending");
         } else {
             for (int k = 0; k < 4; ++k) {
                 bool any = false;
@@ -692,15 +758,25 @@ void Window::select(int what) {                  // in the list shown (topic, se
     buttons();
 }
 
+int Window::pending(const Line &l, int what) const {
+    int n = 0;
+    if (!l.shown()) for (const Setting &s : l.settings) {
+        const St x = m_store->state(s);
+        const bool on = m_ticks.contains(s.name), change = on ? can(l, s) && m_store->needs(s, m_forced.contains(s.name)) : m_store->ours(s.name);
+        n += what ? !change && (x == St::Next || x == St::Back) : change;
+    }
+    return n;
+}
+
 QString Window::stateText(const Line &l, const QList<Setting> &list) const {
     if (l.shown()) return std::all_of(list.begin(), list.end(), [this](const Setting &s) { return m_store->state(s) == St::Already; }) ? "On" : std::any_of(list.begin(), list.end(), [this](const Setting &s) { const St x = m_store->state(s); return x != St::Already && x != St::Open; }) ? "Changed" : "Off";      // off by default in this version, or changed by somebody
     const QString now = l.effect == "off" ? "On" : l.effect == "on" ? "Off" : "Default", then = l.effect == "off" ? "Off" : l.effect == "on" ? "On" : "Applied";
-    int good = 0, changed = 0, will = 0, open = 0, off = 0, back = 0;
+    int good = 0, changed = 0, will = 0, open = 0, off = 0, back = 0, next = 0;
     QString why;
     for (const Setting &s : list) {
         const St x = m_store->state(s);
         if (m_store->ours(s.name) && !m_ticks.contains(s.name)) ++off;             // applied, no longer selected
-        else if (x == St::Applied || x == St::Next || x == St::Already) ++good;
+        else if (x == St::Applied || x == St::Next || x == St::Already) ++good, next += x == St::Next;
         else if (x == St::Changed) ++changed;
         else if (!l.hold.isEmpty()) why = l.hold.startsWith("Available") ? "After Check" : "Not available";
         else if (can(l, s)) ++open, will += m_ticks.contains(s.name), back += x == St::Back;
@@ -711,13 +787,14 @@ QString Window::stateText(const Line &l, const QList<Setting> &list) const {
     if (changed) return "Changed later";
     if (back) return now + " after restart";
     if (open) return good ? "Partly " + now.toLower() : now;
-    return why.isEmpty() ? then : why;
+    return why.isEmpty() ? then + (next ? " after restart" : "") : why;
 }
 
 void Window::buttons() {
     follow();
     profiles();
     const bool ready = m_store && !m_scan && m_busy.isEmpty(), open = ready && m_store->profile.running();
+    if (ready) remember();
     int ours = 0;
     if (ready) for (const Line &l : m_lines) for (const Setting &s : l.settings) ours += m_ticks.contains(s.name) && m_store->ours(s.name);
     int n = 0;
@@ -762,6 +839,12 @@ void Window::buttons() {
             m_topics->item(k)->setText(QString("Other settings  %1").arg((m_store->known().isEmpty() ? Db::knownNames().size() : m_store->known().size()) - ours.size()));
             continue;
         }
+        if (t == "*wait") {
+            int all = 0;
+            for (const Line &l : m_lines) all += pending(l, 0) + pending(l, 1);
+            m_topics->item(k)->setText(all ? QString("Pending  %1").arg(all) : "Pending"), m_topics->item(k)->setHidden(topic() != t);      // a filter, opened by the link below the list
+            continue;
+        }
         int all = 0, on = 0;
         for (const Line &l : m_lines) if ((t.isEmpty() || l.topic == t) && !l.shown()) for (const Setting &s : l.settings) ++all, on += m_ticks.contains(s.name);
         m_topics->item(k)->setText(QString("%1  %2/%3").arg(t.isEmpty() ? "All topics" : t).arg(on).arg(all));
@@ -774,13 +857,13 @@ void Window::buttons() {
     const auto count = [](int k, const char *one, const char *many) { return QString(k == 1 ? one : many).arg(k); };
     const QString name = m_store->profile.browser;
     QString t = !m_said.isEmpty() ? m_said
-        : n && back ? QString("Override will apply %1 and restore %2.").arg(count(n, "%1 setting", "%1 settings"), count(back, "%1 setting", "%1 settings"))
-        : n ? count(n, "Override will change %1 setting.", "Override will change %1 settings.")
-        : back ? count(back, "Override will restore %1 setting.", "Override will restore %1 settings.")
-        : waiting ? (open ? count(waiting, "%1 setting is waiting for the next start.", "%1 settings are waiting for the next start.") : count(waiting, "%1 setting takes effect", "%1 settings take effect") + " when " + name + " is started with this profile.")
+        : n + back ? count(n + back, "<a href='pending'>%1 setting awaiting Override</a>", "<a href='pending'>%1 settings awaiting Override</a>")
+        : waiting ? count(waiting, "<a href='restarting'>%1 setting awaiting %2</a>", "<a href='restarting'>%1 settings awaiting %2</a>").replace("%2", open ? "restart" : "the start of " + name)
         : QString();
+    const QString then = m_small ? "<br>" : " \u00b7 ";                 // short: next to the buttons of a phone there is room for about 20 letters
+    if (n + back && waiting && open && m_said.isEmpty()) t = QString("<a href='pending'>%1 awaiting Override</a>%2<a href='restarting'>%3 awaiting restart</a>").arg(n + back).arg(then).arg(waiting);
     if (t.isEmpty()) t = ours ? "All selected settings are applied." : "Select settings to override.";
-    if (waiting && open) t += canRestart() ? " <a href='restart'>Restart " + name + "</a>" : m_said.isEmpty() ? " Restart " + name + " for all changes to take effect." : QString();
+    if (waiting && open) t += canRestart() ? (m_said.isEmpty() ? then : " ") + "<a href='restart'>Restart now</a>" : QString();
     m_info->setText(t);
 }
 

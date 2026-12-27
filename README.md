@@ -29,10 +29,12 @@ Changes can be made while Firefox is open, any number of times. They take effect
 - Usage data, crash reports and studies
 - Ads, news and weather on the start page
 - Suggestions and promotions from Mozilla
+- Search suggestions, trending searches and the news page after updates
 - AI features and speech recognition
 - Access to battery status, motion sensors and game controllers
 - Mozilla account and Sync, if not in use
 - Requests to certificate issuers about visited websites
+- Contact with websites before a link is opened, and the country lookup at Mozilla
 - Access of websites to the home network without a question
 
 ## Not changed
@@ -77,7 +79,6 @@ Some protective settings break websites or remove useful functions. They are lis
 
 | Setting | Effect |
 |---|---|
-| Search suggestions | No suggestions appear while typing. |
 | Video calls (WebRTC) | Video calls in the browser stop working. |
 | 3D graphics (WebGL) | Games and 3D pages fail. |
 | Strong disguise of the device | Captchas and sign-ins fail on some websites. |
@@ -127,13 +128,13 @@ Removal: **Revert** (it also stops the service for sleeping tabs), then `sudo ap
 |---|---|
 | Firefox version | ESR 153.8 |
 | Settings in Firefox | About 5,700, all scanned for privacy-related keywords |
-| Listed settings | 240 in 128 entries |
-| Recommended settings | 81, and sleeping tabs where the system supports them |
+| Listed settings | 241 in 129 entries |
+| Recommended settings | 94, and sleeping tabs where the system supports them |
 | Sources | Mozilla's documentation and source code, arkenfox, Betterfox, LibreWolf and other public lists |
 
 ## Test status
 
-Tested with Firefox ESR 153 on Debian, unless stated otherwise:
+Tested with Firefox ESR 153 on Debian, unless stated otherwise. Contacts and websites were tested with version 0.3.10:
 
 - **Telemetry:** with the recommended settings, Firefox contacted no report server in two sessions of 12 and 7 minutes, including shutdown.
 - **Start page:** no ads, articles or weather. A few old pictures may still load at the first start after Override.

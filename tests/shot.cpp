@@ -72,7 +72,7 @@ int main(int argc, char **argv) {
     {                                                 // topic with all other settings of the browser: apart from our list, own search, one can be added
         const auto wrong = [&](bool x, const char *what) { if (x) ++bad, QTextStream(stdout) << "BAD other settings: " << what << '\n'; };
         auto *search = w.findChild<QLineEdit *>("search");
-        const int rest = topics->count() - 1;
+        const int rest = topics->count() - 2;
         topics->setCurrentRow(1);
         const int ours = tree->topLevelItemCount();
         const auto others = [&] { int n = 0; for (int k = 0; k < tree->topLevelItemCount(); ++k) n += tree->topLevelItem(k)->data(0, Qt::UserRole).toString().startsWith('*'); return n; };
@@ -161,6 +161,26 @@ int main(int argc, char **argv) {
         if (!names.contains("Report a bug")) ++bad, QTextStream(stdout) << "BAD menu\n";
         if (!text.contains("Ghost_Prefs/issues/new") || !text.contains(QRegularExpression("with 5\\d{3} settings"))) ++bad, QTextStream(stdout) << "BAD about: " << text << '\n';
     }
+    {                                                 // closed without Override: the selection is there again at the next start
+        const auto item = [](Window &x, const QString &id) -> QTreeWidgetItem * { auto *t = x.findChild<QTreeWidget *>("settings"); for (int k = 0; k < t->topLevelItemCount(); ++k) if (t->topLevelItem(k)->data(0, Qt::UserRole).toString() == id) return t->topLevelItem(k); return nullptr; };
+        const QString file = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/ghost-prefs/selection.json", yes = "browser.ml.chat.enabled", no = "studies";
+        const auto kept = [&] { QFile f(file); return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString(); };
+        const auto wrong = [&](bool x, const char *what) { if (x) ++bad, QTextStream(stdout) << "BAD selection kept: " << what << " | " << kept().simplified() << '\n'; };
+        const Qt::CheckState y = item(w, yes)->checkState(0), n = item(w, no)->checkState(0);
+        const QString first = kept(), before = w.findChild<QLabel *>("info")->text();
+        const auto number = [](Window &x) { return QRegularExpression("(\\d+) setting").match(x.findChild<QLabel *>("info")->text()).captured(1).toInt(); };
+        const int start = [&] { Window plain; return number(plain); }();
+        item(w, yes)->setCheckState(0, Qt::Checked), item(w, no)->setCheckState(0, Qt::Unchecked), app.processEvents();
+        wrong(!kept().contains(yes) || !kept().contains("app.normandy.enabled"), "written");
+        {
+            Window again;
+            wrong(item(again, yes)->checkState(0) != Qt::Checked || item(again, no)->checkState(0) != Qt::Unchecked, "at the next start");
+            const int now = number(again);
+            wrong(now != start + 1 - item(again, no)->childCount(), "the number that is pending");
+        }
+        item(w, yes)->setCheckState(0, y), item(w, no)->setCheckState(0, n), app.processEvents();
+        wrong(w.findChild<QLabel *>("info")->text() != before || kept() != first, "as before");
+    }
     {                                                 // browser open (its lock is held by another process): Override works at once, for the next start
         const QString dir = findProfiles().first().path;
         QProcess hold;
@@ -175,8 +195,15 @@ int main(int argc, char **argv) {
         wrong(user().isEmpty() || !info->text().contains("restart", Qt::CaseInsensitive) || QApplication::activeModalWidget(), "override is written at once");
         wrong(!tree->isEnabled() || !item("studies"), "the list stays usable");
         const QString all = user();
+        auto *topics = w.findChild<QListWidget *>();
+        const auto names = [&] { QStringList o; for (int k = 0; k < tree->topLevelItemCount(); ++k) o << tree->topLevelItem(k)->text(0); return o; };
+        const int last = topics->count() - 1, whole = tree->topLevelItemCount();
+        wrong(!topics->item(last)->isHidden() || !item("studies")->text(2).endsWith("after restart"), "applied while the browser is open: the state says so");
         item("studies")->setCheckState(0, Qt::Unchecked), app.processEvents();
-        wrong(!button("Override")->isEnabled() || !info->text().contains("restore"), "no longer selected: Override restores it"), shot("1-leaving");
+        emit info->linkActivated("pending"), app.processEvents(), shot("1-pending");
+        wrong(topics->item(last)->isHidden() || topics->currentRow() != last || !names().contains("Awaiting Override") || !names().contains("Awaiting restart of Firefox") || !item("studies") || tree->topLevelItemCount() >= whole, "the link shows only what is pending");
+        topics->setCurrentRow(1), app.processEvents(), wrong(!topics->item(last)->isHidden() || tree->topLevelItemCount() != whole, "another topic ends it");
+        wrong(!button("Override")->isEnabled() || !info->text().contains("awaiting Override"), "no longer selected: Override restores it"), shot("1-leaving");
         press("Override"), say("one no longer selected"), wrong(user() == all || user().isEmpty() || item("studies")->checkState(0) != Qt::Unchecked, "restored while the browser is open");
         item("studies")->setCheckState(0, Qt::Checked), app.processEvents(), press("Override"), wrong(user() != all, "and applied again, still without a restart");
         for (int k = 0; k < 2; ++k) {                                // the browser is started again while this window stays open
@@ -184,7 +211,7 @@ int main(int argc, char **argv) {
             if (k) QThread::msleep(20), app.processEvents();
             hold.start("python3", {"-c", "import fcntl,sys,time; f=open(sys.argv[1],'w'); fcntl.lockf(f,fcntl.LOCK_EX); print('held',flush=True); time.sleep(60)", dir + "/.parentlock"}), hold.waitForReadyRead(5000);
             for (QElapsedTimer t = [] { QElapsedTimer x; x.start(); return x; }(); t.elapsed() < 2600;) app.processEvents(QEventLoop::AllEvents, 100);
-            wrong(info->text().contains("waiting") || info->text().contains("They take"), "started again: nothing waits any more, without opening this window anew");
+            wrong(info->text().contains("awaiting restart") || info->text().contains("They take"), "started again: nothing waits any more, without opening this window anew");
             if (!k) item("studies")->setCheckState(0, Qt::Unchecked), app.processEvents(), press("Override"), wrong(!info->text().contains("restored"), "restored"), item("studies")->setCheckState(0, Qt::Checked), app.processEvents(), press("Override");
         }
         say("started again"), press("Revert"), say("revert while open"), wrong(user() == all || !tree->isEnabled(), "all of this session taken back");
@@ -246,7 +273,7 @@ int main(int argc, char **argv) {
         w.resize(1180, 720), tree->setFocus(), wait();
         const auto sum = [&] { return tree->columnWidth(0) + tree->columnWidth(1) + tree->columnWidth(2); };
         const int name = tree->columnWidth(0), wide = text->width(), by = tree->columnWidth(1) > 120 ? 70 : -40;      // the place is kept from one start to the next
-        wrong(tree->columnWidth(2) < 110, "room for the state");
+        wrong(tree->columnWidth(2) < tree->fontMetrics().horizontalAdvance(QString::fromUtf8("Partly on \u2192 off")) + 10, "room for the state");
         auto *head = tree->header()->viewport();
         QTest::mousePress(head, Qt::LeftButton, {}, {name - 1, 10}), QTest::mouseMove(head, {name - 1 + by / 2, 10}), QTest::mouseMove(head, {name - 1 + by, 10}), QTest::mouseRelease(head, Qt::LeftButton, {}, {name - 1 + by, 10}), wait();
         wrong(tree->columnWidth(0) != name + by || sum() != tree->viewport()->width(), "columns can be moved and fill the table");
