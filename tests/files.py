@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """files.py <ghost-prefs>: override and revert on made-up profiles, without a browser. Needs GHOST_PREFS_DATA or an installed list."""
 import fcntl, os, re, shutil, subprocess, sys, tempfile, time
-exe = os.path.abspath(sys.argv[1]); os.environ.setdefault('GHOST_PREFS_DATA', os.path.abspath(os.path.dirname(__file__) + '/../data'))
+exe = os.path.abspath(sys.argv[1]); os.environ.setdefault('GHOST_PREFS_RECLAIM', '0'); os.environ.setdefault('GHOST_PREFS_DATA', os.path.abspath(os.path.dirname(__file__) + '/../data'))
 L = [l.rstrip('\n').split('\t') for l in open(os.environ['GHOST_PREFS_DATA'] + '/settings.tsv') if not l.startswith('#')]
 D = {l[6]: l[10] for l in L}; V = {l[6]: l[8] for l in L}; W = {l[6]: l[9] for l in L}
 bad = 0
@@ -35,7 +35,7 @@ ok('fixed ones in user.js, once ones in prefs.js', 'datareporting.usage.uploadEn
 ok('rights of prefs.js unchanged', os.stat(p.d + '/prefs.js').st_mode & 0o777 == 0o600)
 st = p.state(); ok('state before the start: next start', set(st[n] for n in V if n in a[1] or n in a[0].replace(OWN, '')) == {'next start'}, st)
 o = p.run('--revert'); ok('revert without a start: both files as before, byte for byte', p.both() == before, (o, p.both()))
-p.run('--override'); p.start(); st = p.state(); ticked = [l[6] for l in L if l[4] == '1']
+p.run('--override'); p.start(); st = p.state(); ticked = [l[6] for l in L if l[4] == '1' and l[0] != 'memory-budget']
 ok('after the start: applied', all(st[n] == 'applied' for n in ticked), [(n, st[n]) for n in ticked if st[n] != 'applied'])
 p.run('--override'); ok('override twice: one block', p.read('user.js').count('>>> Ghost_Prefs') == 1)
 p.start(); o = p.run('--revert'); ok('revert after two starts: own values as before, nothing applied: left', p.read('user.js') == before[1] and sorted(p.read('prefs.js').splitlines()) == sorted(('%s%suser_pref("browser.download.dir", "/x/y");\n' % (HEAD, OWN)).splitlines()), (o, p.both())); p.end()
@@ -92,8 +92,8 @@ for how in ('closed', 'open'):        # one more setting later: only that one is
     p.start(); st = p.state(); ok('after the start nothing waits', 'next start' not in st.values() and st['privacy.globalprivacycontrol.enabled'] == 'applied' and 'translations", "enabled"' in p.read('prefs.js'), [n for n in st if st[n] == 'next start']); p.end()
 p = P(); p.run('--status'); d = [x for x, _, f in os.walk(p.home) if x.endswith('/ghost-prefs') and '.local/share' in x]; d = d[0] if d else p.home + '/.local/share/ghost-prefs'; os.makedirs(d, exist_ok=True)
 c = open(p.d + '/compatibility.ini').read(); v, b = re.search(r'LastVersion=([^_]+)_(.*)', c).groups()
-open('%s/scan-%s.tsv' % (d, re.sub('[^A-Za-z0-9.-]', '_', 'Firefox-%s-%s' % (v, b))), 'w').write('\n'.join('\t'.join(x) for x in [('webgl.new-thing', 'bool', 'true', ''), ('new.telemetry.enabled', 'bool', 'true', ''), ('new.tracking.protect', 'bool', 'false', ''), ('webgl.out-of-process', 'bool', 'true', '')]) + '\n')
-o = p.run('--new'); ok('new settings: a value only where the private side is known', 'webgl.new-thing\ttrue -> ?' in o and 'new.telemetry.enabled\ttrue -> false' in o and 'new.tracking.protect\tfalse -> true' in o, o)
+open('%s/scan-%s.tsv' % (d, re.sub('[^A-Za-z0-9.-]', '_', 'Firefox-%s-%s' % (v, b))), 'w').write('\n'.join('\t'.join(x) for x in [('webgl.new-thing', 'bool', 'true', ''), ('browser.tabs.newThing', 'bool', 'true', ''), ('new.telemetry.enabled', 'bool', 'true', ''), ('new.tracking.protect', 'bool', 'false', ''), ('webgl.out-of-process', 'bool', 'true', '')]) + '\n')
+o = p.run('--new'); ok('new settings: a value only where the private side is known', 'webgl.new-thing\ttrue -> ?' in o and 'new.telemetry.enabled\ttrue -> false' in o and 'new.tracking.protect\tfalse -> true' in o, o); ok('new settings: not related to the memory budget only by their family', 'browser.tabs.newThing' not in o, o)
 ok('reviewed settings of other versions are not shown as new', 'out-of-process' not in o, o); p.end()
 # revert while the browser is open: prefs.js is left alone, user.js sets the old value at the next start, afterwards nothing is left of it
 def held(p): f = open(p.d + '/.parentlock', 'r+'); fcntl.lockf(f, fcntl.LOCK_EX); return f
@@ -127,4 +127,26 @@ for how in ('closed', 'open'):
     if how == 'open': f.close()
     f = begin(p); st = p.state(); b = {st[n] for n in ('permissions.default.geo', 'datareporting.usage.uploadEnabled')}; f.close()
     ok('written while %s, started again, prefs.js still old: applied, nothing waits' % how, a == {'next start'} and b == {'applied'}, (a, b)); p.end()
+MEM = [l[6] for l in L if l[0] == 'memory-budget']      # memory budget: only after Check, all three together, fitting the device
+def device(p, total, others, percent, zfs=0): d = p.home + '/.local/share/ghost-prefs'; os.makedirs(d, exist_ok=True); open(d + '/device.tsv', 'w').write('total\t%d\nothers\t%d\npercent\t%d\nzfs\t%d\n' % (total, others, percent, zfs))
+p = P(); o = p.run('--override', 'memory-budget'); ok('memory budget before Check: left out, with the reason', p.both() == P().both() and 'Available after Check' in o, o)
+device(p, 7669, 2284, 50); p.run('--override', 'memory-budget'); a = p.read('prefs.js')
+ok('after Check: three settings, the value of this device', all('"%s", %s);' % x in a for x in zip(MEM, ('true', '50', '90000'))), a)
+p.start(); st = p.state(); ok('applied', {st[n] for n in MEM} == {'applied'}, [st[n] for n in MEM]); p.run('--revert'); ok('revert: all three gone', not [n for n in MEM if n in str(p.both())], p.both()); p.end()
+for what, d, want in (('unloading is optional', (7669, 2284, 50, 0), False), ('13 GB: optional', (13477, 4254, 48, 0), False), ('ZFS: not offered', (7669, 2284, 50, 1), False), ('no free memory reported: not offered', (0, 0, 0, 0), False)):
+    p = P(); device(p, *d); o = p.run('--override'); got = MEM[0] in str(p.both()); ok('memory budget, ' + what, got == want, o)
+    if d[3] or not d[0]: o = p.run('--override', '--force', 'memory-budget'); ok('  also not by force', MEM[0] not in str(p.both()), o)
+    p.end()
+p = P('user_pref("%s", 60);\n' % MEM[1]); device(p, 7669, 2284, 50); o = p.run('--override', 'memory-budget'); ok('own threshold: stays', '"%s", 60);' % MEM[1] in p.read('prefs.js') and 'set manually: 60' in o, o); p.end()
+# a system that can put tabs to sleep: the service is recommended, unloading only as a last resort; systemctl is replaced by a script
+def ctl(p, works=True):
+    f = p.home + '/systemctl'; w = p.home + '/.config/systemd/user/default.target.wants'; open(f, 'w').write('#!/bin/sh\necho "$@" >> %s/calls\n%s\ncase $2 in enable) mkdir -p %s; ln -sf /x %s/$4;; disable) rm -f %s/$4;; esac\n' % (p.home, '' if works else 'exit 1', w, w, w)); os.chmod(f, 0o755); os.environ.update(GHOST_PREFS_SYSTEMCTL=f, GHOST_PREFS_RECLAIM='1')
+SV = 'ghost-prefs.sleep-tabs'
+p = P(); ctl(p); before = p.both(); o = p.run('--override'); st = p.state(); a = str(p.both()); calls = open(p.home + '/calls').read()
+ok('sleeping tabs: recommended, service on, threshold for the last resort', st[SV] == 'applied' and 'enable --now ghost-prefs-tabs.service' in calls and '"browser.tabs.unloadOnLowMemory", true' in a and 'threshold_percent", 20' in a and 'min_inactive' not in a, (st[SV], calls))
+ok('the service is not written into the files of Firefox', SV not in a)
+f = held(p); o = p.run('--revert', 'memory-budget'); st = p.state(); ok('revert while Firefox is open: service off at once', st[SV] == 'default' and 'disable --now' in open(p.home + '/calls').read(), (o, st[SV])); f.close(); p.start(); p.run('--revert'); ok('everything as before', SV not in str(p.both()) and p.read('user.js') is None, p.both())
+p.run('--override', 'memory-budget'); os.remove(p.home + '/.config/systemd/user/default.target.wants/ghost-prefs-tabs.service'); ok('service switched off by hand: shown as changed', p.state()[SV] == 'changed since', p.state()[SV]); p.end()
+p = P(); ctl(p, False); o = p.run('--override', 'memory-budget'); st = p.state(); ok('service cannot be started: said so, the other settings are written', p.code == 0 and 'could not be started' in o and 'unloadOnLow' in str(p.both()) and st[SV] == 'default', (p.code, o)); p.end()
+os.environ['GHOST_PREFS_RECLAIM'] = '0'; del os.environ['GHOST_PREFS_SYSTEMCTL']
 print('RESULT', 'PASS' if not bad else '%d BAD' % bad); sys.exit(bool(bad))

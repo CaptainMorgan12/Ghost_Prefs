@@ -415,6 +415,7 @@ const Line *Window::line(QTreeWidgetItem *i) const {
 
 bool Window::can(const Line &l, const Setting &s) const {
     const St x = m_store->state(s);
+    if (!l.hold.isEmpty()) return false;
     return !l.shown() && (m_store->reason(l, s).isEmpty() || (m_forced.contains(s.name) && x != St::Missing && x != St::Locked && !m_store->untouchable(s)));
 }
 
@@ -601,12 +602,15 @@ void Window::details() {
         }
         else if (!l->effect.isEmpty()) h += row("Override", l->effect == "off" ? "Disables this feature." : "Enables this feature.");
         if (!l->risk.isEmpty()) h += row(keep(*l), l->risk.toHtmlEscaped());
+        if (!l->device.isEmpty()) h += row("This device", l->device.toHtmlEscaped());
+        if (!l->hold.isEmpty()) h += row("Selection", l->hold.toHtmlEscaped());
     }
     h += "<hr>";                                 // from here on: the technical part
     for (const Setting &s : l->settings) {
         if (child && s.name != i->data(0, Qt::UserRole).toString()) continue;
         const QString left = can(*l, s) ? QString() : m_store->reason(*l, s);
         QString t = one ? QString() : "<b>" + s.what.section(": ", 0, 0).toHtmlEscaped() + "</b><br>";
+        if (s.write == "service") { h += "<p style='margin:6px 0 0 0'>" + t + QString(Sleep::SERVICE) + "<br>Current value: " + (Sleep::enabled() ? "on" : "off") + "<br>Override: on, starts with the session</p>"; continue; }
         if (child && s.what.contains(": ")) h += row("Effect of Override", s.what.section(": ", 1).toHtmlEscaped());
         t += s.name + "<br>Firefox default: " + plain(m_store->defaultOf(s)).toHtmlEscaped() + "<br>Current value: " + plain(m_store->now(s)).toHtmlEscaped() + (l->shown() ? "" : "<br>Override: ");
         if (!l->shown()) t += left.isEmpty() ? plain(s.value).toHtmlEscaped() + (s.write == "once" ? ", set once" : ", set at every start") : "not changed, " + left.toHtmlEscaped();
@@ -629,7 +633,7 @@ void Window::ticked(QTreeWidgetItem *i) {
     }
     const Line *l = line(i);
     if (!l) return;
-    const bool child = i->parent(), on = i->checkState(0) == Qt::Checked;
+    const bool child = i->parent() && !l->group, on = i->checkState(0) == Qt::Checked;
     bool mine = false;
     for (const Setting &s : l->settings) mine = mine || m_store->ours(s.name) || m_ticks.contains(s.name);
     const bool sure = !on || l->level != "red" || mine
@@ -684,6 +688,7 @@ QString Window::stateText(const Line &l, const QList<Setting> &list) const {
         if (m_store->ours(s.name) && !m_ticks.contains(s.name)) ++off;             // applied, no longer selected
         else if (x == St::Applied || x == St::Next || x == St::Already) ++good;
         else if (x == St::Changed) ++changed;
+        else if (!l.hold.isEmpty()) why = l.hold.startsWith("Available") ? "After Check" : "Not available";
         else if (can(l, s)) ++open, will += m_ticks.contains(s.name), back += x == St::Back;
         else if (why.isEmpty()) why = x == St::Yours ? "Set manually" : x == St::Missing ? "Not available" : x == St::Locked ? "Fixed" : "In use";
     }
@@ -820,9 +825,10 @@ void Window::apply() {                           // afterwards the profile is as
     const QString e = list.isEmpty() ? QString() : m_store->override_(list, &n);
     m_forced.clear();
     if (!e.isEmpty()) { show_(); return say(e.toHtmlEscaped()); }
+    const QString note = m_store->note.isEmpty() ? QString() : ' ' + m_store->note.toHtmlEscaped() + '.';
     if (!back.isEmpty()) return restore(back, n);
     show_();
-    say(done(n, 0));
+    say(done(n, 0) + note);
 }
 
 void Window::revert() {                          // those selected
@@ -860,6 +866,11 @@ void Window::checked(const QString &error) {
     if (!error.isEmpty()) return say(error.toHtmlEscaped());
     Db::saveScan(m_store->profile, scan->known);
     m_store->setKnown(scan->known, scan->effective);
+    QStringList held;                            // lines that wait for facts about the device
+    for (const Line &l : m_lines) if (!l.hold.isEmpty()) held << l.id;
+    Device::measure(m_store->profile).save();
+    refresh();
+    for (const Line &l : m_lines) if (held.contains(l.id) && l.tick) for (const Setting &s : l.settings) if (can(l, s)) m_ticks << s.name;
     int ours = 0;
     QStringList bad;
     for (const Line &l : m_lines) for (const Setting &s : l.settings) if (m_store->ours(s.name)) { ++ours; if (m_store->effective(s.name) != s.value) bad << s.name; }

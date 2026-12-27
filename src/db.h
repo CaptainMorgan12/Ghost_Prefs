@@ -1,5 +1,6 @@
 #pragma once
 #include "core.h"
+#include "device.h"
 
 // Database of the app: what the browser said about itself, and what the user decided about new settings. Small text files in storeDir().
 struct Db {
@@ -71,6 +72,7 @@ struct Db {
     }
     static QList<Line> lines() {                                  // our list, and in the matching topic behind the line it belongs to what the user added
         QList<Line> l = readLines(dataFile("settings.tsv"));
+        for (Line &x : l) if (x.id == "memory-budget") Device::load().apply(&x);
         const auto d = decisions();
         for (auto i = d.begin(); i != d.end(); ++i) {
             if (i->action != "override") continue;

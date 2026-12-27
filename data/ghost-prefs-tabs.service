@@ -1,0 +1,11 @@
+[Unit]
+Description=Puts Firefox tabs in the background to sleep (Ghost_Prefs)
+
+[Service]
+ExecStart=/usr/bin/ghost-prefs --sleep-tabs
+StandardOutput=null
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=default.target

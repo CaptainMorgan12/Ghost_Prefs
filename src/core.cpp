@@ -1,4 +1,5 @@
 #include "core.h"
+#include "sleep.h"
 #include <fcntl.h>
 #include <unistd.h>
 #include <memory>
@@ -293,9 +294,12 @@ void Store::read() {
     m_waiting = !m_state.isEmpty() && (m_openSince.isEmpty() ? j["prefsTime"].toString() == QString::number(QFileInfo(profile.path + "/prefs.js").lastModified().toMSecsSinceEpoch()) : m_openSince == startTime(profile));      // not started since: the browser may write prefs.js long after its start
 }
 
+QString Store::effective(const QString &name) const { return name == "ghost-prefs.sleep-tabs" ? (Sleep::enabled() ? "true" : "false") : m_effective.value(name); }
+
 QString Store::defaultOf(const Setting &s) const { return m_known.contains(s.name) ? m_known[s.name].def : s.def; }
 
 St Store::state(const Setting &s) const {
+    if (s.write == "service") return Sleep::enabled() ? (ours(s.name) ? St::Applied : St::Already) : ours(s.name) ? St::Changed : St::Open;
     if (!m_known.isEmpty() && !m_known.contains(s.name) && !s.def.isEmpty()) return St::Missing;
     const QString cur = m_prefs.value(s.name), def = defaultOf(s), eff = cur.isEmpty() ? def : cur;
     if (m_known.value(s.name).locked) return def == s.value ? St::Already : St::Locked;
@@ -340,8 +344,9 @@ QStringList Store::services() const {
 
 bool Store::untouchable(const Setting &s) const { return s.inuse.endsWith('!') && !ours(s.name) && inUse(s.inuse); }
 
-QString Store::reason(const Line &, const Setting &s) const {
+QString Store::reason(const Line &l, const Setting &s) const {
     const St t = state(s);
+    if (!l.hold.isEmpty() && !ours(s.name)) return "not on this device: " + l.hold;
     if (t == St::Missing) return "not in this version of the browser";
     if (s.write == "show") return "part of the browser, only shown here";
     if (t == St::Locked) return "fixed by the system";
@@ -442,11 +447,13 @@ QString Store::override_(const QList<QPair<Line, Setting>> &list, int *done) {
     for (const auto &x : list) if (const QString w = protects(x.second.name); !w.isEmpty() && x.second.write != "show") return x.second.name + " is never written: " + w;
     if (m_userText.isEmpty() && !QFile::exists(profile.path + "/user.js")) m_madeUser = true;
     started();
+    note.clear();
     m_openSince = startTime(profile);
     QByteArray prefs = m_prefsText;
     for (const auto &x : list) {
         const Setting &s = x.second;
         if (s.write == "show") continue;
+        if (s.write == "service" && !Sleep::enabled() && !Sleep::enable(true)) { note = "The service for sleeping tabs could not be started: systemctl --user enable --now " + QString(Sleep::SERVICE); continue; }
         QJsonObject o = m_state.value(s.name).toObject();
         if (!m_state.contains(s.name)) o["old"] = m_prefs.value(s.name), o["first"] = m_openSince;      // first: written in this session of the browser, not in effect in it
         const bool same = undoing(s.name) && o["value"].toString() == s.value;      // reverted a moment ago, still in effect
@@ -454,7 +461,8 @@ QString Store::override_(const QList<QPair<Line, Setting>> &list, int *done) {
         const QString write = m_own.contains(s.name) && m_own[s.name] != s.value ? QString("fixed") : s.write;      // a line of the user's own in user.js would win at every start: ours goes below it
         o["value"] = s.value, o["write"] = write, o["line"] = x.first.id, o["new"] = !same;
         m_state[s.name] = o;
-        if (write == "once" && !open) m_block.remove(s.name), setPref(&prefs, s.name, s.value);
+        if (write == "service") m_state[s.name] = [&] { o["new"] = false; return o; }();
+        else if (write == "once" && !open) m_block.remove(s.name), setPref(&prefs, s.name, s.value);
         else m_block[s.name] = s.value;                          // the browser never writes user.js, so this is safe while it is open
         ++*done;
     }
@@ -512,6 +520,11 @@ QString Store::revert(const QStringList &names, int *done, QStringList *kept) {
     for (const QString &n : names) {
         if (!ours(n)) continue;
         QJsonObject o = m_state.value(n).toObject();
+        if (o["write"].toString() == "service") {
+            if (Sleep::enabled() && !Sleep::enable(false)) return "The service could not be stopped: systemctl --user disable --now " + QString(Sleep::SERVICE);
+            m_state.remove(n), ++*done;
+            continue;
+        }
         const QString value = o["value"].toString(), old = o["old"].toString(), cur = m_prefs.value(n);
         const bool changed = !cur.isEmpty() && cur != value && cur != old;      // somebody changed it since: not ours any more
         m_block.remove(n);
@@ -555,6 +568,7 @@ QList<Delta> newSettings(const QMap<QString, Known> &found, const QSet<QString> 
     QMap<QString, const Line *> near[2];                             // family -> line that handles it
     for (const Line &l : lines)
         for (const Setting &s : l.settings) {
+            if (l.topic == "Performance") continue;                      // browser.tabs and others say nothing about privacy
             near[0].insert(s.name.section('.', 0, -2), &l);
             if (s.name.count('.') > 2) near[1].insert(s.name.section('.', 0, 2), &l);
         }

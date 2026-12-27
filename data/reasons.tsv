@@ -573,7 +573,6 @@ browser.tabs.insertAfterCurrent	Appearance or taste.
 browser.tabs.loadBookmarksInBackground	Appearance or taste.
 browser.tabs.loadBookmarksInTabs	Appearance or taste.
 browser.tabs.loadInBackground	Appearance or taste.
-browser.tabs.min_inactive_duration_before_unload	Speed. A gain is not proven.
 browser.tabs.remote.coep.credentialless	Part of how websites work. Changing it does not protect.
 browser.tabs.remote.force-paint	Part of how websites work. Changing it does not protect.
 browser.tabs.remote.separateFileUriProcess	Part of how websites work. Changing it does not protect.
@@ -586,7 +585,6 @@ browser.tabs.remote.useCrossOriginOpenerPolicy	Part of how websites work. Changi
 browser.tabs.remote.warmup.enabled	Part of how websites work. Changing it does not protect.
 browser.tabs.remoteSVGIconDecoding	Part of how websites work. Changing it does not protect.
 browser.tabs.tabMinWidth	Appearance or taste.
-browser.tabs.unloadOnLowMemory	Appearance or taste.
 browser.theme.dark-private-windows	Appearance or taste.
 browser.theme.windows.accent-color-in-tabs.enabled	Only for Windows, macOS or Android.
 browser.toolbars.bookmarks.visibility	Appearance or taste.

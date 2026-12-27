@@ -42,6 +42,15 @@ Changes can be made while Firefox is open, any number of times. They take effect
 - **Passwords, cookies, history and open tabs**
 - **Warnings about dangerous websites.** They rely on Google, see [Notes](#notes).
 
+## Memory
+
+With many tabs, Firefox takes most of the memory of a small device, and other programs such as navigation lack it. **Check** finds out what the device can do:
+
+- **Put unused tabs to sleep** (recommended, where the system supports it, for example on phones with FuriOS): a tab not used for 1.5 minutes is moved out of memory. It stays open and signed in, and comes back without loading when selected.
+- **Memory budget for Firefox** (optional, elsewhere): unused tabs are unloaded and load again when selected.
+
+Measured on a phone with 7.5 GB of memory: 2.6 GB with all tabs loaded, 1.2 GB with the unused tabs asleep.
+
 ## Isolation
 
 Firefox keeps the cookies of every website apart and runs each website in its own process. Ghost_Prefs shows whether this protection is active. In addition, permissions are limited to the container tab in which they were given.
@@ -85,7 +94,7 @@ cmake -B build -G Ninja && ninja -C build package
 sudo apt install ./build/ghost-prefs_*.deb
 ```
 
-Removal: **Revert**, then `sudo apt remove ghost-prefs`.
+Removal: **Revert** (it also stops the service for sleeping tabs), then `sudo apt remove ghost-prefs`.
 
 ## Notes
 
@@ -93,7 +102,7 @@ Removal: **Revert**, then `sudo apt remove ghost-prefs`.
 - **New Firefox versions:** **Check** scans all settings for privacy-related keywords, for example battery, clipboard or cookie, and lists new ones. Nothing is changed without a decision.
 - **Google:** the warnings about dangerous websites use lists that Firefox regularly downloads from Google. For suspicious pages, Google also receives a small part of a fingerprint of the address, not the address itself. For unknown downloaded programs, Google receives the name, address, size and fingerprint. Both can be disabled under **Google**; Firefox then no longer warns.
 - **Limits:** websites still see the IP address. Ghost_Prefs is not a VPN and not an ad blocker.
-- **Privacy:** the app sends no data.
+- **Privacy:** the app sends no data. **Check** also reads how much memory the device has and uses; the result stays on the device.
 
 ## Figures
 
@@ -101,8 +110,8 @@ Removal: **Revert**, then `sudo apt remove ghost-prefs`.
 |---|---|
 | Based on | Firefox ESR 153.8 |
 | Settings in this version | about 5,700, all scanned for privacy-related keywords |
-| Listed | 237 settings in 127 entries |
-| Recommended | 80 settings |
+| Listed | 240 settings in 128 entries |
+| Recommended | 81 settings, and sleeping tabs where the system supports them |
 | Sources | Mozilla's documentation and source code, arkenfox, Betterfox, LibreWolf and other public lists |
 
 ## Test status

@@ -192,6 +192,25 @@ int main(int argc, char **argv) {
         press("Revert"), say("closed, revert"), wrong(QFile::exists(dir + "/user.js"), "closed: revert");
         button("Select recommended")->click();
     }
+    {                                                 // memory budget: threshold from the memory of the device, one check box for all three
+        const auto wrong = [&](bool x, const char *what) { if (x) ++bad, QTextStream(stdout) << "BAD memory: " << what << '\n'; };
+        wrong(Device::threshold(7669, 2284) != 50 || Device::threshold(7669, 991) != 60 || Device::threshold(13477, 4254) != 48 || Device::threshold(1900, 900) != 30 || Device::threshold(0, 0) != 0, "threshold");
+        const QByteArray parts = "/usr/lib/firefox/firefox -contentproc -isForBrowser -appDir /usr/lib/firefox/browser 27 tab";
+        wrong(!Sleep::isTab(parts + '\0') || !Sleep::isTab(QByteArray(parts).replace(' ', '\0') + '\0') || Sleep::isTab(QByteArray(parts).replace(" tab", " rdd")) || Sleep::isTab("/usr/lib/firefox/firefox\0") || Sleep::isTab("/usr/bin/nano tab"), "a tab is recognised in both forms");
+        const auto find = [&] { for (int k = 0; k < tree->topLevelItemCount(); ++k) if (tree->topLevelItem(k)->data(0, Qt::UserRole).toString() == "memory-budget") return tree->topLevelItem(k); return static_cast<QTreeWidgetItem *>(nullptr); };
+        if (auto *i = find(); !i) wrong(true, "not in the list");
+        else if (QFile::exists(Device::file())) {
+            tree->setCurrentItem(i), shot("14-memory");
+            const auto was = i->checkState(0);
+            i->child(1)->setCheckState(0, was == Qt::Checked ? Qt::Unchecked : Qt::Checked), app.processEvents();
+            i = find();
+            wrong(i->checkState(0) == Qt::PartiallyChecked || i->checkState(0) == was || i->child(0)->checkState(0) != i->child(2)->checkState(0), "one of the three alone");
+            i->setCheckState(0, was), app.processEvents();
+        } else {
+            i->setCheckState(0, Qt::Checked), app.processEvents(), i = find();
+            wrong(i->checkState(0) != Qt::Unchecked || i->text(2) != "After Check", "before Check it cannot be selected"), tree->setCurrentItem(i), shot("14-memory");
+        }
+    }
     {                                                 // small screens: the list gets most of the room, a tap opens the description, check box and arrow do only their own thing
         const auto wrong = [&](bool x, const char *what) { if (x) ++bad, QTextStream(stdout) << "BAD small: " << what << '\n'; };
         const auto wait = [&] { for (int k = 0; k < 5; ++k) app.processEvents(QEventLoop::AllEvents, 30), QThread::msleep(10); };

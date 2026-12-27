@@ -5,7 +5,8 @@ struct Setting { QString name, type, value, def, write, inuse, what; };   // def
 struct Line {
     QString id, topic, title, level, effect, benefit, risk;
     QString to, data, source, across;                  // who gets data because of this feature (empty: nobody), what, how we know
-    bool tick = false;
+    QString hold, device;                              // hold: why it cannot be selected on this device; device: what Check found out about it
+    bool tick = false, group = false;                  // group: all settings only together
     QList<Setting> settings;
     bool shown() const { return !settings.isEmpty() && settings.first().write == "show"; }      // part of the browser: only its state is shown, never written
 };
@@ -44,6 +45,7 @@ public:
     bool ours(const QString &name) const { return m_state.contains(name) && !undoing(name); }
     bool undoing(const QString &name) const { return m_state.value(name).toObject()["undo"].toBool(); }
     QString override_(const QList<QPair<Line, Setting>> &list, int *done);      // browser open: everything into user.js, used at its next start
+    QString note;                              // from the last override: what was left out although it was asked for
     void settle();                             // later, when it is closed: "once" settings move from user.js to prefs.js
     QString keepTabs();                        // the browser opens the present tabs again, once
     QString revert(const QStringList &names, int *done, QStringList *kept);      // browser open: the old values go into user.js for its next start
@@ -53,8 +55,8 @@ public:
     const Prefs &inEffect() const { return m_effective; }
     bool checked() const { return !m_effective.isEmpty(); }
     QString defaultOf(const Setting &s) const;
-    QString now(const Setting &s) const { return checked() ? effective(s.name) : m_prefs.contains(s.name) ? m_prefs[s.name] : defaultOf(s); }
-    QString effective(const QString &name) const { return m_effective.value(name); }
+    QString now(const Setting &s) const { return checked() || s.write == "service" ? effective(s.name) : m_prefs.contains(s.name) ? m_prefs[s.name] : defaultOf(s); }
+    QString effective(const QString &name) const;
     QStringList services() const;              // services in use, in words
     const Profile profile;
 

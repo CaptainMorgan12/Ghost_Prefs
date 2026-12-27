@@ -80,11 +80,12 @@ static int commandLine(QCoreApplication &app) {
                 if (ask.isEmpty() ? !l.tick : !ask.contains(l.id)) continue;
                 const QString why = store.reason(l, s);
                 const St x = store.state(s);
-                if (why.isEmpty() || (p.isSet("force") && s.write != "show" && x != St::Missing && x != St::Locked && !store.untouchable(s))) { if (store.needs(s, !ask.isEmpty())) list << qMakePair(l, s); }
+                if (why.isEmpty() || (p.isSet("force") && l.hold.isEmpty() && s.write != "show" && x != St::Missing && x != St::Locked && !store.untouchable(s))) { if (store.needs(s, !ask.isEmpty())) list << qMakePair(l, s); }
                 else out << "left out: " << s.name << " (" << why << ")\n";
             }
         int n = 0;
         if (const QString e = store.override_(list, &n); !e.isEmpty()) return fail(e);
+        if (!store.note.isEmpty()) out << store.note << '\n';
         out << n << " settings written, in effect after the next start of the browser" << (prof.running() ? " (it is open now)" : "") << '\n';
         return 0;
     }
@@ -127,6 +128,7 @@ static int commandLine(QCoreApplication &app) {
         loop.exec();
         if (!error.isEmpty()) return fail(error);
         Db::saveScan(prof, scan.known);
+        Device::measure(prof).save();
         store.setKnown(scan.known, scan.effective);
         int good = 0, bad = 0;
         for (const Line &l : lines)
@@ -148,6 +150,7 @@ static int commandLine(QCoreApplication &app) {
 int main(int argc, char **argv) {
     QCoreApplication::setApplicationName("ghost-prefs");
     QCoreApplication::setApplicationVersion(VERSION);
+    if (argc == 2 && !qstrcmp(argv[1], "--sleep-tabs")) return Sleep::run();      // the service
     if (argc > 1) {
         QCoreApplication app(argc, argv);
         return commandLine(app);

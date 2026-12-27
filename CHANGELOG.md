@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.10 (2026-12-27)
+
+- Added: topic Performance. "Put unused tabs to sleep" moves tabs that are not in use out of memory without closing or loading them again, on systems that support it
+- Added: "Memory budget for Firefox" (optional) for other systems: unused tabs are unloaded, with a threshold worked out by Check
+- Changed: "DRM module from Google" is now recommended, unless copy-protected video is in use
+- Changed: Check also reads the memory of the device; nothing is sent
+
 ## 0.3.9 (2026-12-26)
 
 - Changed: recommended are now also "Gaps in the protection of the home network" and "Certificate check at the issuer"
