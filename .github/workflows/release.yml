@@ -1,9 +1,11 @@
 # Builds the packages and publishes them as a release. Started by a tag that equals the version in CMakeLists.txt, for example v0.3.4.
+# A push to the branch "packages" builds everything without a release, to try changes here.
 name: Release
 
 on:
   push:
     tags: ['v*']
+    branches: [packages]
 
 permissions: {}
 
@@ -35,6 +37,7 @@ jobs:
           persist-credentials: false
 
       - name: Compare the tag with the version
+        if: github.ref_type == 'tag'
         run: |
           version=$(sed -n 's/^project(.* VERSION \([0-9.]*\) .*/\1/p' CMakeLists.txt)
           [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::The tag is $GITHUB_REF_NAME, CMakeLists.txt says $version"; exit 1; }
@@ -59,8 +62,43 @@ jobs:
           path: build/ghost-prefs_*_${{ matrix.arch }}.deb
           if-no-files-found: error
 
+  # for other systems. A fault here does not hold up the release: it then comes without that package
+  more:
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ['fedora:44', 'alpine:3.25']
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build, install and test
+        run: |
+          mkdir out
+          docker run --rm -v "$PWD:/src" -e SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" '${{ matrix.system }}' sh /src/packages/build.sh > log.txt 2>&1 || { tail -n 40 log.txt; echo "::error::$(tail -n 12 log.txt | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+          tail -n 15 log.txt
+          (cd out && sha256sum * | sed 's/^/::notice::/')
+
+      - name: Install the rpm on openSUSE
+        if: startsWith(matrix.system, 'fedora')
+        run: |
+          docker run --rm --cap-add SYS_NICE -v "$PWD/out:/out" opensuse/tumbleweed sh -c 'zypper -n install --allow-unsigned-rpm /out/*.rpm && QT_QPA_PLATFORM=offscreen ghost-prefs --version && /usr/libexec/ghost-prefs-pageout --test' > suse.txt 2>&1 && echo "::notice::openSUSE Tumbleweed: works" || echo "::warning::openSUSE Tumbleweed: $(tail -n 8 suse.txt | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: more-${{ strategy.job-index }}
+          path: out/*
+          if-no-files-found: error
+
   release:
-    needs: package
+    needs: [package, more]
+    if: github.ref_type == 'tag' && !cancelled() && needs.package.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -87,5 +125,6 @@ jobs:
           [ -z "$previous" ] || printf '\n**Diff:** https://github.com/%s/compare/%s...%s\n' "$GITHUB_REPOSITORY" "$previous" "$GITHUB_REF_NAME" >> notes.md
           cd files
           ls "ghost-prefs_${version}_amd64.deb" "ghost-prefs_${version}_arm64.deb"
-          sha256sum *.deb > SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Ghost_Prefs $version" --notes-file ../notes.md *.deb SHA256SUMS
+          files=$(ls *.deb *.rpm *.apk 2>/dev/null || true)
+          sha256sum $files > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Ghost_Prefs $version" --notes-file ../notes.md $files SHA256SUMS

@@ -4,11 +4,11 @@
 
 By default, Firefox sends usage data to Mozilla and shows ads on its start page. Many of the related settings are only accessible in `about:config`. Ghost_Prefs lists them by topic, with a description, the default and current value, the recipient of data, and the source: Mozilla's documentation, the source code of Firefox, or a measurement.
 
-![Ghost_Prefs: the list of settings and the description of the selected one](docs/window.png)
+![Ghost_Prefs: the list of settings and the description of the selected one](docs/window-0.3.13.png)
 
 **Mobile friendly:** on small screens, the list fills the window and the description opens on its own page. In landscape, both are shown side by side.
 
-![Ghost_Prefs in phone size: list, description and landscape](docs/phone.png)
+![Ghost_Prefs in phone size: list, description and landscape](docs/phone-0.3.13.png)
 
 ## Usage
 
@@ -86,22 +86,32 @@ Some protective settings break websites or remove useful functions. They are lis
 
 ## Installation
 
-**Package:** available under [Releases](https://github.com/CaptainMorgan12/Ghost_Prefs/releases/latest) for Debian 12 and newer, Ubuntu 24.04 and newer, Linux Mint 22 and FuriOS.
+**Package:** available under [Releases](https://github.com/CaptainMorgan12/Ghost_Prefs/releases/latest).
 
-| Processor | File |
+| System | File |
 |---|---|
-| Intel and AMD | `ghost-prefs_<version>_amd64.deb` |
-| ARM, for example Linux phones | `ghost-prefs_<version>_arm64.deb` |
+| Debian, Ubuntu, Linux Mint, FuriOS | `.deb` |
+| Fedora, openSUSE Tumbleweed | `.rpm` |
+| Alpine, Nura (postmarketOS) | `.apk` |
 
-In a terminal, in the download folder:
+Each file exists for two processors. Intel and AMD: `amd64` or `x86_64` in the name. ARM, for example Linux phones: `arm64` or `aarch64`.
+
+The packages require Debian 12, Ubuntu 24.04, Linux Mint 22, Fedora 44, Alpine 3.25 or Nura 26.12, or a newer version.
+
+In a terminal, in the download folder, the line for the system (Debian and Ubuntu, Fedora, openSUSE, Alpine and Nura):
 
 ```sh
 sudo apt install ./ghost-prefs_*.deb
+sudo dnf install ./ghost-prefs-*.rpm
+sudo zypper install --allow-unsigned-rpm ./ghost-prefs-*.rpm
+sudo apk add --allow-untrusted ./ghost-prefs-*.apk
 ```
+
+`--allow-unsigned-rpm` and `--allow-untrusted` are necessary because the packages do not come from the package sources of openSUSE and Alpine. `SHA256SUMS` under Releases contains the checksums of all files.
 
 Some app stores cannot open `.deb` files, for example GNOME Software without its add-on for Debian packages. The terminal command works there as well.
 
-**From source:**
+**From source,** on Debian and Ubuntu:
 
 ```sh
 sudo apt install git build-essential cmake ninja-build file qt6-base-dev
@@ -111,7 +121,7 @@ cmake -B build -G Ninja && ninja -C build package
 sudo apt install ./build/ghost-prefs_*.deb
 ```
 
-Removal: **Revert** (it also stops the service for sleeping tabs), then `sudo apt remove ghost-prefs`.
+Removal: **Revert** (it also stops the service for sleeping tabs), then `sudo apt remove ghost-prefs`, `sudo dnf remove ghost-prefs`, `sudo zypper remove ghost-prefs` or `sudo apk del ghost-prefs`.
 
 ## Notes
 
@@ -142,6 +152,7 @@ Tested with Firefox ESR 153 on Debian, unless stated otherwise. Contacts and web
 - **Contacts:** within 150 seconds after the start, an untouched Firefox contacted 23 servers, with the recommended settings 11.
 - **Websites:** no difference on 49 websites and 5 captcha pages, compared with an untouched Firefox. Sign-in and captcha pages were opened, not used.
 - **Systems:** version 0.3.11 was built, installed, used and removed on clean systems with Debian 12, Ubuntu 24.04 and 26.04, and the desktop and Firefox package of Linux Mint 22.3. On Arch Linux, it was built from source. Earlier versions were also used on a phone with FuriOS.
+- **New packages in version 0.3.13:** installed, used and removed on clean systems with Fedora 44 and the phone image of Nura 26.12, both for Intel and AMD. On openSUSE Tumbleweed, the package was installed and started, sleeping tabs were not tested there. The ARM packages were installed on Fedora 44 and Alpine 3.25, but not used on a phone yet.
 - **Firefox versions:** ESR 153 and version 162, as a package, from Mozilla and as a Snap. For version 162, **Check** also lists settings that are not reviewed yet.
 - **Sleeping tabs:** on each of these systems, five of six large tabs went to sleep, and their memory usage dropped from about 650 MB to 150 MB. Selected again, they responded within 30 milliseconds, without reloading.
 

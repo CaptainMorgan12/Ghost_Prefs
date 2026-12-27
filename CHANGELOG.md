@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.13 (2026-12-27)
+
+- Added: packages for Fedora and openSUSE Tumbleweed (`.rpm`) and for Alpine and Nura, formerly postmarketOS (`.apk`), each for Intel/AMD and ARM
+
 ## 0.3.12 (2026-12-27)
 
 - Added: the switch "Support Firefox" is turned off together with the ads on the start page

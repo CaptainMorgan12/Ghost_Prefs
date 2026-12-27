@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(ghost-prefs VERSION 0.3.12 LANGUAGES CXX)
+project(ghost-prefs VERSION 0.3.13 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -40,4 +40,15 @@ set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${CMAKE_CURRENT_SOURCE_DIR}/data/postins
 set(CPACK_DEBIAN_PACKAGE_CONTROL_STRICT_PERMISSION ON)
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Privacy settings for Firefox and its forks")
 set(CPACK_DEBIAN_PACKAGE_DESCRIPTION "Overrides settings of a Firefox profile with private values and restores them,\n by topic or one by one. Checks with the browser itself what is in use and what is new.")
+# for Fedora and openSUSE: cpack -G RPM
+set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
+set(CPACK_PACKAGE_VENDOR CaptainMorgan12)
+string(TIMESTAMP day "%a %b %d %Y" UTC)
+file(WRITE "${CMAKE_BINARY_DIR}/rpm-changelog" "* ${day} ${CPACK_DEBIAN_PACKAGE_MAINTAINER} - ${PROJECT_VERSION}-1\n- https://github.com/CaptainMorgan12/Ghost_Prefs/blob/main/CHANGELOG.md\n")
+set(CPACK_RPM_CHANGELOG_FILE "${CMAKE_BINARY_DIR}/rpm-changelog")      # without it CPack puts the name of its own author there
+set(CPACK_RPM_PACKAGE_LICENSE MIT)
+set(CPACK_RPM_PACKAGE_URL "https://github.com/CaptainMorgan12/Ghost_Prefs")
+set(CPACK_RPM_PACKAGE_DESCRIPTION "Overrides settings of a Firefox profile with private values and restores them, by topic or one by one. Checks with the browser itself what is in use and what is new.")
+set(CPACK_RPM_USER_FILELIST "%caps(cap_sys_nice=ep) /usr/libexec/ghost-prefs-pageout")      # the same right as in data/postinst
+set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION /usr/lib/systemd /usr/lib/systemd/user /usr/share/icons /usr/share/icons/hicolor /usr/share/icons/hicolor/scalable /usr/share/icons/hicolor/scalable/apps /usr/share/applications /usr/libexec)
 include(CPack)

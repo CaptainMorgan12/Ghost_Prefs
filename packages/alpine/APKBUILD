@@ -1,0 +1,27 @@
+# Alpine Linux and Nura (postmarketOS). In this folder: abuild -r
+# Maintainer: CaptainMorgan12 <CaptainMorgan12@users.noreply.github.com>
+pkgname=ghost-prefs
+pkgver=$(sed -n 's/^project(.* VERSION \([0-9.]*\) .*/\1/p' "$startdir/../../CMakeLists.txt")
+pkgrel=0
+pkgdesc="Privacy settings for Firefox and its forks"
+url="https://github.com/CaptainMorgan12/Ghost_Prefs"
+arch="all"
+license="MIT"
+makedepends="cmake samurai qt6-qtbase-dev linux-headers libcap-setcap"
+checkdepends="python3"
+options="setcap"
+builddir="$startdir/../.."
+
+build() {
+	cmake -B "$srcdir/build" -S "$builddir" -G Ninja -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build "$srcdir/build"
+}
+
+check() {
+	python3 "$builddir/tests/files.py" "$srcdir/build/ghost-prefs"
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+	setcap cap_sys_nice+ep "$pkgdir/usr/libexec/ghost-prefs-pageout" # to move the memory of tabs out
+}
