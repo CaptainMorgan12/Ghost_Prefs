@@ -44,12 +44,18 @@ Changes can be made while Firefox is open, any number of times. They take effect
 
 ## Memory
 
-With many tabs, Firefox takes most of the memory of a small device, and other programs such as navigation lack it. **Check** finds out what the device can do:
+**Less than half the memory, with every tab still open.** On a phone with 7.5 GB of memory, Firefox went from 2.6 GB to 1.2 GB. The freed memory is available to other apps, such as navigation or the camera.
 
-- **Put unused tabs to sleep** (recommended, where the system supports it, for example on phones with FuriOS): a tab not used for 1.5 minutes is moved out of memory. It stays open and signed in, and comes back without loading when selected.
-- **Memory budget for Firefox** (optional, elsewhere): unused tabs are unloaded and load again when selected.
+**Check** detects what the device supports and offers the matching option:
 
-Measured on a phone with 7.5 GB of memory: 2.6 GB with all tabs loaded, 1.2 GB with the unused tabs asleep.
+| | Put unused tabs to sleep | Memory budget for Firefox |
+|---|---|---|
+| Unused tabs | Moved out of memory, still open and signed in | Unloaded, still in the tab bar |
+| When selected | Appear without reloading | Reload |
+| Available on | Systems with support for it, such as FuriOS phones | Other systems |
+| Preselected | Yes | No |
+
+Tabs qualify after 1.5 minutes in the background. The visible tab and tabs with sound or calls always stay active.
 
 ## Isolation
 
