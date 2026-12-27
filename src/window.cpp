@@ -121,7 +121,11 @@ Window::Window() {
     m_new->verticalHeader()->hide();
     m_new->setTextElideMode(Qt::ElideMiddle);
     m_new->setWordWrap(true);
-    m_new->verticalHeader()->setDefaultSectionSize(52);
+    m_new->verticalHeader()->setMinimumSectionSize(52);
+    m_new->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    m_new->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    m_new->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);      // the name takes what is left and wraps
+    connect(m_new->horizontalHeader(), &QHeaderView::sectionResized, m_new->verticalHeader(), [this](int k) { if (!k) m_new->verticalHeader()->resizeSections(QHeaderView::ResizeToContents); });
     m_new->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_new->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_new->setSelectionMode(QAbstractItemView::MultiSelection);          // several at once, also with a finger
@@ -147,11 +151,21 @@ Window::Window() {
         b->setMinimumHeight(42);
         connect(b, &QPushButton::clicked, this, [this, what = w.second] { decide(what); });
         dh->addWidget(b);
+        m_undo = b;
     }
     fv->addWidget(m_decide);
+    m_earlier = new QCheckBox;
+    fv->addWidget(m_earlier);
+    connect(m_earlier, &QCheckBox::toggled, this, [this] { showNew(), arrange(); });
     m_others = new QCheckBox;
     fv->addWidget(m_others);
-    connect(m_others, &QCheckBox::toggled, this, [this] { showNew(); });
+    connect(m_others, &QCheckBox::toggled, this, [this] { showNew(), arrange(); });
+    fv->addStretch();
+    connect(m_newText, &QLabel::linkActivated, this, [this] {      // earlier additions without a benefit
+        m_earlier->setChecked(true);
+        m_new->clearSelection();
+        for (int k = 0; k < m_rows.size(); ++k) if (const auto all = Db::decisions(); all.value(m_rows[k].name).action == "override" && Db::reviewed(m_rows[k].name)) m_new->selectRow(k);
+    });
     m_pages = new QStackedWidget;
     m_pages->addWidget(m_tree);
     m_pages->addWidget(fresh);
@@ -244,6 +258,7 @@ Window::Window() {
     m_rowsNarrow = new Rows(m_tree), m_rowsWide = m_tree->itemDelegate();
     setMinimumSize(320, 160);
     for (QWidget *x : std::initializer_list<QWidget *>{m_tree, m_text, m_new, m_topics}) x->setMinimumHeight(40);
+    for (auto *x : findChildren<QAbstractItemView *>()) x->setAttribute(Qt::WA_InputMethodEnabled, false);      // nothing to type in a list: Qt asks for the keyboard of a phone at the first touch
     resize(1180, 720);
 
     connect(m_head, &QToolButton::toggled, this, [this](bool on) { arrange(); m_head->setArrowType(on ? Qt::DownArrow : Qt::RightArrow); });
@@ -356,12 +371,13 @@ void Window::arrange() {                         // wide: everything at once; sm
     m_topics->setVisible(!s || m_page == Topics);
     m_split->setVisible(!s || list || text), m_outer->setVisible(!s || m_page != Browser);
     m_split->widget(0)->setVisible(!s || !text);
-    m_text->setVisible(!s || m_flat || text || fresh);
+    m_text->setVisible(!s || m_flat || text || (fresh && !m_rows.isEmpty()));
     m_pick->setVisible(!s && !m_tight && !fresh && !rest());
     m_list->setMinimumHeight(s ? 90 : 170), m_list->setMaximumHeight(s ? QWIDGETSIZE_MAX : 170);
     m_check->setVisible(!s), m_choose->setVisible(choose);
-    m_apply->setVisible(!s || (list && !fresh)), m_revert->setVisible(!s || (list && !fresh && m_revert->isEnabled())), m_info->setVisible(!s || m_page == Browser || (list && !fresh && !(m_flat && !m_search->isHidden())));
-    m_foot->setVisible(!m_tight && (!s || choose || m_page == Browser || (list && !fresh)));
+    const bool added = fresh && m_apply->isEnabled();                 // on the page of the new settings: only when something waits for Override
+    m_apply->setVisible(!s || (list && (!fresh || added))), m_revert->setVisible(!s || (list && !fresh && m_revert->isEnabled())), m_info->setVisible(!s || m_page == Browser || (list && !(m_flat && !m_search->isHidden())));
+    m_foot->setVisible(!m_tight && (!s || choose || m_page == Browser || list));
     if (choose) m_choose->setText(m_tree->currentItem()->checkState(0) == Qt::Checked ? "Remove from selection" : "Select"), m_choose->setObjectName(m_tree->currentItem()->checkState(0) == Qt::Checked ? "" : "main"), m_choose->style()->unpolish(m_choose), m_choose->style()->polish(m_choose);
     if (const bool above = s && m_flat; above != (m_foot->parentWidget() == m_bar)) {
         layout()->removeWidget(m_foot), m_barRow->removeWidget(m_foot);
@@ -383,7 +399,8 @@ void Window::arrange() {                         // wide: everything at once; sm
     m_topics->setMinimumWidth(s ? 0 : 130);
     m_tree->setHeaderHidden(s), m_tree->setColumnHidden(1, s), m_tree->setColumnHidden(2, s), m_tree->setIndentation(s ? 0 : 18), m_tree->setRootIsDecorated(!s), m_columns->place();
     if (QAbstractItemDelegate *d = s ? static_cast<QAbstractItemDelegate *>(m_rowsNarrow) : m_rowsWide; m_tree->itemDelegate() != d) m_tree->setItemDelegate(d);
-    for (int k : {2, 3, 4}) m_new->setColumnHidden(k, s);
+    for (int k : {2, 3, 4}) m_new->setColumnHidden(k, s || (k == 4 && width() < 1000));
+    m_new->setColumnHidden(1, !m_earlier->isChecked() || m_earlier->isHidden());
     static_cast<QVBoxLayout *>(layout())->setContentsMargins(s ? 8 : 12, s ? 2 : 10, s ? 8 : 12, s ? 8 : 12), layout()->setSpacing(s ? 6 : 10);
     m_search->setPlaceholderText(s ? "Search, for example: crash report" : "Search by name or description, for example: crash report");
     static const char *const look = "QPushButton { border: none; border-radius: 10px; padding: 0 18px; background: rgba(127, 127, 127, 45); } QPushButton:pressed { background: rgba(127, 127, 127, 90); } QPushButton#main { background: palette(highlight); color: palette(highlighted-text); font-weight: bold; } QPushButton:disabled, QPushButton#main:disabled { background: rgba(127, 127, 127, 25); color: rgba(127, 127, 127, 150); }"
@@ -554,7 +571,6 @@ void Window::show_() {
     m_pages->setCurrentIndex(fresh);
     m_open = m_store->known().isEmpty() ? -1 : int(Db::fresh(m_store->known(), m_lines).size());
     if (fresh) { showNew(); buttons(); return arrange(); }
-    m_order.clear();
     static const QIcon good = dot("#2e9e5b"), ask = dot("#e0a100");       // good to go; read first
     const QString now = m_tree->currentItem() ? m_tree->currentItem()->data(0, Qt::UserRole).toString() : QString();
     {
@@ -1052,18 +1068,21 @@ void Window::showNew() {
     if (!m_others->isChecked()) m_rows = m_rows.mid(0, open);
     m_others->setVisible(others > 0);
     m_others->setText(QString("Show %1 other new settings, probably unrelated to privacy").arg(others));
-    for (auto i = all.begin(); i != all.end(); ++i) m_rows << Delta{i.key(), i->type, i->def, {}, i->value, i->topic, i->after, 0};
-    if (!m_order.isEmpty()) std::stable_sort(m_rows.begin(), m_rows.end(), [this](const Delta &a, const Delta &b) {
-        const auto at = [this](const Delta &x) { const qsizetype i = m_order.indexOf(x.name); return i < 0 ? m_order.size() : i; };
-        return at(a) < at(b);
-    });
-    m_order.clear();
-    for (const Delta &x : m_rows) m_order << x.name;
+    int old = 0;                                 // added earlier, reviewed since: no benefit
+    for (auto i = all.begin(); i != all.end(); ++i) old += i->action == "override" && Db::reviewed(i.key());
+    m_earlier->setVisible(!all.isEmpty());
+    m_earlier->setText(all.size() == 1 ? QString("Show 1 earlier decision") : QString("Show %1 earlier decisions").arg(all.size()));
+    const bool earlier = m_earlier->isChecked() && !all.isEmpty();
+    if (earlier) for (auto i = all.begin(); i != all.end(); ++i) m_rows << Delta{i.key(), i->type, i->def, {}, i->value, i->topic, i->after, 0};
     const Profile &p = m_store->profile;
     const QString version = p.browser + ' ' + p.version;
     m_newText->setText(m_open < 0 ? "<b>Check</b> searches " + version + " for new settings."
-                       : open ? QString("<b>%1 settings in %2 are not listed yet and may affect privacy.</b> Select one or more:<br>Ignore: not listed as new again. Add: placed in its topic with the new value.").arg(open).arg(version)
-                              : "No new settings in " + version + (all.isEmpty() ? "." : ". Below: earlier decisions."));
+                       : open ? (QString(open == 1 ? "<b>%1 setting in %2 is not listed yet and may affect privacy.</b> Select it:<br>" : "<b>%1 settings in %2 are not listed yet and may affect privacy.</b> Select one or more:<br>") + QString("Ignore: not listed as new again. Add: placed in its topic with the new value.")).arg(open).arg(version)
+                              : "No new settings in " + version + ".");
+    if (old) m_newText->setText(m_newText->text() + QString(old == 1 ? "<br><b>1 setting added earlier has no privacy benefit.</b> <a href='old'>Select it</a>, then Ignore: the previous value is restored."
+                                                                    : "<br><b>%1 settings added earlier have no privacy benefit.</b> <a href='old'>Select them</a>, then Ignore: the previous values are restored.").arg(old));
+    m_undo->setVisible(earlier);
+    m_new->setVisible(!m_rows.isEmpty());
     m_decide->setVisible(!m_rows.isEmpty());
     m_decide->setEnabled(false);
     const QSignalBlocker b(m_new);
@@ -1077,26 +1096,21 @@ void Window::showNew() {
         for (int k = 0; k < text.size(); ++k) {
             auto *m = new QTableWidgetItem(text[k]);
             m->setToolTip(k == 0 ? tip(x.name) : k == 2 ? x.def : QString());
+            m->setFlags(m->flags() & ~Qt::ItemIsEditable);             // or a phone opens its keyboard
             if (k == 1 && done) { QFont f = m->font(); f.setBold(true), m->setFont(f); }
             m_new->setItem(i, k, m);
         }
     }
-    m_new->resizeColumnsToContents();
-    if (m_small) return m_new->setColumnWidth(0, qMax(170, m_new->viewport()->width() - m_new->columnWidth(1) - 12)), m_new->setColumnWidth(1, m_new->columnWidth(1) + 12), m_text->setText(m_rows.isEmpty() ? QString() : "Select a setting to display its description.");
-    const bool wide = width() >= 680;                                // the name takes two lines where there is little room
-    m_new->setColumnWidth(1, m_new->columnWidth(1) + 12);
-    m_new->setColumnWidth(2, qMin(85, m_new->columnWidth(2)));
-    m_new->setColumnWidth(3, qBound(80, m_new->columnWidth(3), 100));
-    m_new->setColumnWidth(0, wide ? qMax(150, m_new->viewport()->width() - m_new->columnWidth(1) - m_new->columnWidth(2) - m_new->columnWidth(3) - m_new->columnWidth(4)) : qMax(170, m_new->viewport()->width() - m_new->columnWidth(1)));
     m_text->setText(m_rows.isEmpty() ? QString() : "Select a setting to display its description.");
 }
 
 void Window::describeNew(int r) {
     if (r < 0 || r >= m_rows.size()) return;
     const Delta &x = m_rows[r];
-    m_text->setText("<h3 style='margin:0'>" + x.name + "</h3>" + (x.why.isEmpty() ? QString() : row("Reason for listing", x.why.toHtmlEscaped())) + row("Sends data", "Unknown." + (QUrl(x.def.mid(1, x.def.size() - 2)).host().isEmpty() ? QString() : " It contains the address " + QUrl(x.def.mid(1, x.def.size() - 2)).host().toHtmlEscaped() + "."))
+    const QString action = Db::decisions().value(x.name).action;
+    m_text->setText("<h3 style='margin:0'>" + x.name + "</h3>" + (x.why.isEmpty() ? QString() : row("Reason for listing", x.why.toHtmlEscaped())) + row("Sends data", (Db::reviewed(x.name) ? "No. " + Db::reason(x.name).toHtmlEscaped() : QString("Not known yet, the setting is newer than the list of this app.")) + (QUrl(x.def.mid(1, x.def.size() - 2)).host().isEmpty() ? QString() : " It contains the address " + QUrl(x.def.mid(1, x.def.size() - 2)).host().toHtmlEscaped() + "."))
                     + row("Firefox default", plain(x.def).toHtmlEscaped())
-                    + row("Proposed value", x.value.isEmpty() ? "None. Add asks for a value." : x.value.toHtmlEscaped()) + words(x.name));
+                    + (action == "ignore" ? QString() : action == "override" ? row("Added value", x.value.toHtmlEscaped()) : row("Proposed value", x.value.isEmpty() ? "None. Add asks for a value." : x.value.toHtmlEscaped())) + words(x.name));
 }
 
 QString Window::askValue(const Delta &d, const QString &start) {
@@ -1115,10 +1129,16 @@ void Window::decide(int what) {
     auto all = Db::decisions();
     QStringList done, first;
     const QModelIndexList rows = m_new->selectionModel()->selectedRows();
+    int restored = 0;
+    if (what != 2) for (const QModelIndex &i : rows) if (m_store->ours(m_rows[i.row()].name)) first << m_rows[i.row()].name;
+    if (!first.isEmpty()) {                      // applied: the previous value comes back
+        QStringList kept;
+        if (const QString e = m_store->revert(first, &restored, &kept); !e.isEmpty()) return say(e.toHtmlEscaped());
+        restored -= int(kept.size());
+    }
     for (const QModelIndex &i : rows) {
         const Delta x = m_rows[i.row()];
         const bool before = all.contains(x.name), again = rows.size() == 1 && before && all[x.name].action == "override";      // several at once: values already set stay
-        if (what != 2 && m_store->ours(x.name)) { first << x.name; continue; }
         QString value = x.value;
         if (what == 2 && (again || !validValue(x.type, value))) value = askValue(x, value);      // no proposal, or to be changed
         if (what == 2 && value.isEmpty()) continue;
@@ -1129,6 +1149,6 @@ void Window::decide(int what) {
         done << x.name;
     }
     if (!done.isEmpty()) Db::decide(all), refresh();
-    const QString which = done.size() == 1 ? done.first() : QString("%1 settings").arg(done.size());
-    say((done.isEmpty() ? QString() : which + (what == 2 ? ": added and selected. Apply with Override." : what == 1 ? ": ignored." : ": undecided.")) + (first.isEmpty() ? QString() : " Revert first: " + first.join(", ") + "."));
+    const QString which = done.size() == 1 ? (m_small ? QString("1 setting") : done.first()) : QString("%1 settings").arg(done.size());
+    say((done.isEmpty() ? QString() : which + (what == 2 ? ": added and selected. Apply with Override." : what == 1 ? ": ignored." : ": undecided.")) + (restored ? " " + this->done(0, restored) : QString()));
 }

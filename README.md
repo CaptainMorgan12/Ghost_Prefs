@@ -151,7 +151,7 @@ Tested with Firefox ESR 153 on Debian, unless stated otherwise. Contacts and web
 - **Revert:** the previous values are restored. Tested for each entry.
 - **Contacts:** within 150 seconds after the start, an untouched Firefox contacted 23 servers, with the recommended settings 11.
 - **Websites:** no difference on 49 websites and 5 captcha pages, compared with an untouched Firefox. Sign-in and captcha pages were opened, not used.
-- **Systems:** version 0.3.11 was built, installed, used and removed on clean systems with Debian 12, Ubuntu 24.04 and 26.04, and the desktop and Firefox package of Linux Mint 22.3. On Arch Linux, it was built from source. Earlier versions were also used on a phone with FuriOS.
+- **Systems:** version 0.3.11 was built, installed, used and removed on clean systems with Debian 12, Ubuntu 24.04 and 26.04, and the desktop and Firefox package of Linux Mint 22.3. On Arch Linux, it was built from source. Version 0.3.14 was also used on a phone with FuriOS.
 - **New packages in version 0.3.13:** installed, used and removed on clean systems with Fedora 44 and the phone image of Nura 26.12, both for Intel and AMD. On openSUSE Tumbleweed, the package was installed and started, sleeping tabs were not tested there. The ARM packages were installed on Fedora 44 and Alpine 3.25, but not used on a phone yet.
 - **Firefox versions:** ESR 153 and version 162, as a package, from Mozilla and as a Snap. For version 162, **Check** also lists settings that are not reviewed yet.
 - **Sleeping tabs:** on each of these systems, five of six large tabs went to sleep, and their memory usage dropped from about 650 MB to 150 MB. Selected again, they responded within 30 milliseconds, without reloading.

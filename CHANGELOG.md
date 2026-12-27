@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.14 (2026-12-27)
+
+- Changed: a new setting leaves the list "New settings" once it is ignored or added. "Show earlier decisions" brings the decided ones back
+- Changed: Ignore and Undecided restore the previous value of a setting that is already applied
+- Changed: Override is available on the page "New settings" on phones
+- Added: settings proposed by an early version that turned out to have no privacy benefit are pointed out, with a description of what they do
+- Fixed: on phones, long names of new settings wrap, and the table always fits the screen
+- Fixed: on phones, the keyboard no longer opens when a list is touched
+- Fixed: no value is proposed for sandbox settings and for `general.config`, which Linux phones use for their adjustments of Firefox
+
 ## 0.3.13 (2026-12-27)
 
 - Added: packages for Fedora and openSUSE Tumbleweed (`.rpm`) and for Alpine and Nura, formerly postmarketOS (`.apk`), each for Intel/AMD and ARM

@@ -2589,3 +2589,8 @@ widget.wayland.vsync.enabled	Part of how websites work. Changing it does not pro
 widget.wayland.vsync.keep-firing-at-idle	Speed. A gain is not proven.
 widget.windows.window_occlusion_tracking.enabled	Only a number, a waiting time or a state for another setting.
 xpinstall.signatures.required	Keeps Firefox safer. Best left as it is.
+general.config.sandbox_enabled	Firefox reads this setting only from the files of the system. A value in the profile has no effect.
+media.webspeech.synth.dont_notify_on_error	Controls only a notice about missing speech output.
+ui.new-webcompat-reporter.reason-dropdown.randomized	Controls only the order of the reasons in the form for reporting a broken website.
+webgl.out-of-process	Keeps the drawing of 3D graphics separate from the tab. Turning it off lowers this separation without a privacy benefit.
+webgl.out-of-process.worker	Keeps the drawing of 3D graphics by background scripts separate from the tab. Turning it off lowers this separation without a privacy benefit.

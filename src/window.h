@@ -222,9 +222,9 @@ private:
     QLabel *m_newText;
     QTableWidget *m_new;
     QWidget *m_decide;                           // Ignore, Override, Undecided
-    QCheckBox *m_others;
+    QCheckBox *m_others, *m_earlier;             // more rows: unrelated to privacy, decided before
+    QPushButton *m_undo;
     QList<Delta> m_rows;
-    QStringList m_order;                         // rows stay where they are while decisions are made
     int m_open = -1;                             // new settings not decided yet, -1: never checked
     QPushButton *m_check, *m_revert, *m_apply;
     QTimer m_timer;

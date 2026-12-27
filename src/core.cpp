@@ -571,8 +571,8 @@ QList<Delta> newSettings(const QMap<QString, Known> &found, const QSet<QString> 
     static const QRegularExpression look("battery|sensor|gamepad|camera|microphone|getusermedia|screenshar|webrtc|peerconnection|webgl|webgpu|webserial|\\bmidi|speech|wakelock|clipboardevents|cookie|third_?party|isolat|partition|spoof|randomi|resist|"
         "certificate|sandbox|phish|malware|password|webauth|local_?network|\\.lna\\.", ci);
     static const QRegularExpression noise("lastUpdate|migrat|\\.log|debug|test|timeout|interval|\\.version$|count$|max|min[A-Z.]|delay|threshold", ci);
-    static const QRegularExpression guard("protect|resist|block|strip|isolat|partition|redact|opt-?out|disable|safebrowsing|sandbox", ci);   // "on" is the private side here
-    static const QRegularExpression never("^(services\\.|app\\.update|extensions\\.update|security\\.(sandbox|pki|cert)|spellchecker)");   // besides the protected ones
+    static const QRegularExpression guard("protect|resist|block|strip|isolat|partition|redact|opt-?out|disable|safebrowsing", ci);   // "on" is the private side here
+    static const QRegularExpression never("^(services\\.|general\\.config\\.|app\\.update|extensions\\.update|security\\.(sandbox|pki|cert)|spellchecker)");   // besides the protected ones
     static const QList<QPair<QRegularExpression, QString>> topics = {{QRegularExpression("\\.ai\\.|\\.ml\\.|smart|chatbot", ci), "AI"},
         {QRegularExpression("telemetry|report|metric|ping|upload|collect|stud(y|ies)|experiment|rollout|coverage|heartbeat", ci), "Telemetry"},
         {QRegularExpression("sponsor|promo|recommend|suggest|merino|contile|spocs|advert|weather|stories|newtab|attribution|interest", ci), "Ads and suggestions"},

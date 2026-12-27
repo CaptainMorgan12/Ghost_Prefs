@@ -61,6 +61,10 @@ struct Db {
         }();
         return all.value(name);
     }
+    static bool reviewed(const QString &name) {                   // of another version of Firefox, reviewed, with the result in reasons.tsv
+        static const QSet<QString> all = names("known-other.tsv");
+        return all.contains(name) && !reason(name).isEmpty();
+    }
     static QString source(const QString &name) { return "https://searchfox.org/firefox-release/search?q=" + QString::fromLatin1(QUrl::toPercentEncoding(name)); }
     static QList<Delta> fresh(const QMap<QString, Known> &scan, const QList<Line> &lines, bool all = false) {      // to review: unknown to the list, not decided yet, may concern privacy
         QSet<QString> seen = knownNames() + names("known-other.tsv");
@@ -78,7 +82,8 @@ struct Db {
             if (i->action != "override") continue;
             Line x;
             x.id = "own:" + i.key(), x.topic = i->topic, x.title = i.key(), x.level = "own", x.tick = true;
-            x.benefit = "Manually added." + (i->version.isEmpty() ? QString() : " New in version " + i->version + "."), x.risk = "The effect is untested.";
+            x.benefit = "Manually added." + (i->version.isEmpty() ? QString() : " New in version " + i->version + ".") + (reason(i.key()).isEmpty() ? QString() : " Reviewed: " + reason(i.key()));
+            if (reviewed(i.key())) x.source = "source code of Firefox"; else x.risk = "The effect is untested.";
             x.settings << Setting{i.key(), i->type, i->value, i->def, "fixed", {}, i.key()};
             qsizetype at = -1;
             for (qsizetype k = 0; k < l.size(); ++k) if (l[k].id == i->after || (l[k].topic == i->topic && (at < 0 || l[at].id != i->after))) at = k;

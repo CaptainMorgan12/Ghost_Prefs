@@ -316,10 +316,20 @@ int main(int argc, char **argv) {
             say(qPrintable(which.join(", ") + " -> " + way));
         };
         const auto row = [&](const QString &x) { for (int i = 0; i < table->rowCount(); ++i) if (name(i) == x) return i; return -1; };
-        const int at = row("devtools.policy.disabled");
-        choose({"devtools.policy.disabled", "browser.region.network.url"}, "Add"), wrong(at < 0 || row("devtools.policy.disabled") != at || table->item(at, 1)->text() != "Added", "a decided row stays in its place and shows the decision");
-        choose({"network.http.speculative-parallel-limit"}, "Add"), wrong(Db::decisions().value("network.http.speculative-parallel-limit").value != "0", "value asked for");
-        choose({"browser.newtabpage.activity-stream.showSponsored"}, "Ignore"), wrong(Db::decisions().value("browser.newtabpage.activity-stream.showSponsored").action != "ignore", "ignore");
+        if (n) {
+            choose({"devtools.policy.disabled", "browser.region.network.url"}, "Add"), wrong(row("devtools.policy.disabled") >= 0 || Db::decisions().value("devtools.policy.disabled").action != "override", "a decided row leaves the list");
+            choose({"network.http.speculative-parallel-limit"}, "Add"), wrong(Db::decisions().value("network.http.speculative-parallel-limit").value != "0", "value asked for");
+            choose({"browser.newtabpage.activity-stream.showSponsored"}, "Ignore"), wrong(Db::decisions().value("browser.newtabpage.activity-stream.showSponsored").action != "ignore", "ignore");
+        }
+        QCheckBox *earlier = nullptr;                 // everything decided: an empty page, the decisions come back on request
+        for (auto *b : w.findChildren<QCheckBox *>()) if (b->text().contains("earlier decision")) earlier = b;
+        const int decided = int(Db::decisions().size());
+        wrong(!earlier || !decided, "no earlier decisions offered");
+        if (!n) wrong(!table->isHidden() || table->rowCount(), "everything decided, but the list is shown");
+        const int left = table->rowCount();
+        if (earlier) earlier->setChecked(true), app.processEvents(), wrong(table->isHidden() || table->rowCount() != left + decided, "earlier decisions are missing"), earlier->setChecked(false), app.processEvents(), wrong(table->rowCount() != left, "earlier decisions stay");
+        QTextStream(stdout) << "new settings: " << n << " to decide, " << left << " left, " << decided << " decided\n";
+        for (auto *x : w.findChildren<QAbstractItemView *>()) wrong(x->testAttribute(Qt::WA_InputMethodEnabled), "a list opens the keyboard of a phone");
         shot("8-decided"), topics->setCurrentRow(1), shot("9-list");
     }
     return 0;
