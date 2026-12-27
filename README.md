@@ -46,10 +46,14 @@ Changes can be made while Firefox is open, any number of times. They take effect
 
 Applying the recommended settings can reduce the memory usage of Firefox by about half. On the phone used for testing, it dropped from 2.6 GB to 1.2 GB while all tabs stayed open. The freed memory is available to other apps, such as navigation or the camera.
 
-After running **Check**, the app offers the option that the device supports:
+The following settings are provided dynamically, based on what the app detects on the device. Only one of them is shown.
 
-- **Put unused tabs to sleep:** Tabs that have not been used for 1.5 minutes are moved out of memory. They stay open and signed in, and they appear without reloading when they are selected. This option is recommended. It requires support from the operating system, which FuriOS provides, for example.
-- **Memory budget for Firefox:** Tabs that have not been used for 1.5 minutes are unloaded when Firefox uses more than about a fifth of the memory. They stay in the tab bar and reload when they are selected. This option is available on other systems and is not selected by default.
+| Setting | When it is shown | What it does | Preselected |
+|---|---|---|---|
+| **Put unused tabs to sleep** | The operating system can move a single tab out of memory. FuriOS supports this, for example. | Tabs that have not been used for 1.5 minutes are moved out of memory. They stay open and signed in, and they appear without reloading when they are selected. | Yes |
+| **Memory budget for Firefox** | The operating system cannot do this. The setting becomes available after **Check** has read the memory of the device. | Tabs that have not been used for 1.5 minutes are unloaded when Firefox uses more than about a fifth of the memory. They stay in the tab bar and reload when they are selected. | No |
+
+On systems that use ZFS, the memory budget is shown as not available, because ZFS reports too little free memory.
 
 The visible tab and tabs that play sound or are used for calls always stay active.
 
