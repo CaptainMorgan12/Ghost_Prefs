@@ -35,8 +35,10 @@ void Scan::start() {
     QFile f(m_dir.filePath("user.js"));
     if (!m_dir.isValid() || !f.open(QIODevice::WriteOnly)) return end("No temporary folder.");
     f.write(m_probe);
+    // the last line: Firefox changes the defaults of about 120 settings while it is controlled (since 162 the default itself), and these would be read here
     f.write(QString("user_pref(\"marionette.port\", %1);\nuser_pref(\"app.update.enabled\", false);\nuser_pref(\"network.proxy.type\", 1);\nuser_pref(\"network.proxy.socks\", \"127.0.0.1\");\n"
-                    "user_pref(\"network.proxy.socks_port\", 9);\nuser_pref(\"network.proxy.socks_remote_dns\", true);\n").arg(m_port).toUtf8());
+                    "user_pref(\"network.proxy.socks_port\", 9);\nuser_pref(\"network.proxy.socks_remote_dns\", true);\n"
+                    "user_pref(\"remote.prefs.recommended\", false);\n").arg(m_port).toUtf8());
     f.close();
     QProcessEnvironment e = QProcessEnvironment::systemEnvironment();
     for (const char *n : {"DISPLAY", "WAYLAND_DISPLAY"}) e.remove(n);

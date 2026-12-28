@@ -1,4 +1,4 @@
-# What the developers of Firefox wrote about its settings. Taken from the source code, branch esr153, Mozilla Public License 2.0, https://mozilla.org/MPL/2.0/ : name, text, file
+# What the developers of Firefox wrote about its settings. Taken from the source code, branch esr153 and, for newer settings, release 162, Mozilla Public License 2.0, https://mozilla.org/MPL/2.0/ : name, text, file
 about.glean.redesign.enabled	Pref to enable aboug:glean redesign.	firefox.js
 accessibility.anchorPositionedAsDetails.enabled	Whether to enable automatic details relationships for anchor positioned content.	StaticPrefList.yaml
 accessibility.blockautorefresh	allow META refresh by default	firefox.js
@@ -47,6 +47,7 @@ bidi.numeral	Bidi numeral style: 0 = nominalnumeralBidi * 1 = regularcontextnume
 bidi.texttype	Bidi text type 1 = charsettexttypeBidi * 2 = logicaltexttypeBidi 3 = visualtexttypeBidi	StaticPrefList.yaml
 breakpad.reportURL	The breakpad report server to link to in about:crashes	firefox.js
 browser.aboutwelcome.enabled	Separate about welcome	firefox.js
+browser.aboutwelcome.experimentsGate.enabled	Whether to gate loading about:welcome on Nimbus experiments having loaded. The gate shows a splash screen while experiments load, then auto-advances. On platforms where experiments are already loaded when the modal opens, skipSplashIfLoaded causes the splash to be skipped via screen targeting.	firefox.js (162)
 browser.aboutwelcome.experimentsGate.minDisplayMs	Minimum and maximum time (ms) to display the experiment-loading splash screen.	firefox.js
 browser.aboutwelcome.experimentsGate.skipSplashIfLoaded	Whether to skip showing the experiment loading splash screen if Nimbus is already initialized when the preonboarding modal's screen targeting is evaluated.	firefox.js
 browser.aboutwelcome.screens	Used to set multistage welcome UX	firefox.js
@@ -102,6 +103,7 @@ browser.contentanalysis.deny_url_regex_list	Space-separated list of regexs that 
 browser.contentanalysis.enabled	Content analysis by external applications, e.g. data-loss prevention apps	StaticPrefList.yaml
 browser.contentanalysis.interception_point.clipboard.enabled	Should Firefox use content analysis for clipboard operations? Note that this has no effect unless browser.contentanalysis.enabled is true.	StaticPrefList.yaml
 browser.contentanalysis.interception_point.clipboard.plain_text_only	Should Firefox only analyze plain text contents of the clipboard? If this is false, all formats on the clipboard will be analyzed. Note that regardless of this setting, files on the clipboard will be analyzed.	StaticPrefList.yaml
+browser.contentanalysis.interception_point.clipboard_copy.plain_text_only	Should Firefox only analyze plain text contents when web content copies data to the clipboard? If this is false, all formats being copied will be analyzed. Note that regardless of this setting, files being copied will be analyzed.	StaticPrefList.yaml (162)
 browser.contentanalysis.interception_point.download.enabled	Should Firefox use content analysis for download operations? Note that this has no effect unless browser.contentanalysis.enabled is true. This defaults to false so as to not break existing content analysis configurations.	StaticPrefList.yaml
 browser.contentanalysis.interception_point.drag_and_drop.enabled	Should Firefox use content analysis for drag and drop operations? Note that this has no effect unless browser.contentanalysis.enabled is true.	StaticPrefList.yaml
 browser.contentanalysis.interception_point.drag_and_drop.plain_text_only	Should Firefox only analyze plain text contents for drag and drop operations? If this is false, all formats that are part of the drag and drop operation will be analyzed. Note that regardless of this setting, files that are dragged and dropped will be analyzed.	StaticPrefList.yaml
@@ -227,6 +229,8 @@ browser.migrate.preferences-entrypoint.enabled	True if an entrypoint to the migr
 browser.ml.checkForMemory	Check for memory before running	all.js
 browser.ml.embedGen.textEmbeddingSize	Dev / debug overrides for the contextual engine. Not exposed via Nimbus.	firefox.js
 browser.ml.enable	Enable the experimental machine learning inference engine.	all.js
+browser.ml.hwinference.browser_idle_shutdown_grace_ms	How long the HWInference process the browser's own features run in outlives its last consumer, in milliseconds, so that the next one skips the launch. Zero shuts it down at once.	StaticPrefList.yaml (162)
+browser.ml.llama.hwInference	Route llama.cpp inference to the HWInference utility process	all.js (162)
 browser.ml.logLevel	Set to "All" to see all logs, which are useful for debugging.	all.js
 browser.ml.minimumPhysicalMemory	Minimal Physical RAM required in GiB	all.js
 browser.ml.modelCacheMaxSize	Maximum disk size for ML model cache (in GiB)	all.js
@@ -235,6 +239,7 @@ browser.ml.modelHubRootUrl	Model hub root URL used to download models.	all.js
 browser.ml.modelHubUrlTemplate	Model URL template	all.js
 browser.ml.overridePipelineOptions	Allowed overrides for various ml features	all.js
 browser.netError.illustration.enabled	Deployments that do not want the artwork on error pages can turn this off	firefox.js
+browser.netError.searchCTA.connectivityFreshnessMs	Freshness window for the search CTA's connectivity signal. If the last captive-portal check is older than this, an authoritative re-check runs before the CTA is shown (bug 2055712). connectivityRecheckTimeoutMs bounds that re-check so the CTA can never hang, and decisionTimeoutMs bounds it again from the outside, so in practice the outer deadline is what ends a slow re-check.	firefox.js (162)
 browser.newtab.preload	Activates preloading of the new tab url.	firefox.js
 browser.newtabpage.activity-stream.activationWindow.variant	Set to the activation window variant if in activation window mode, otherwise the empty string.	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.asrouter.devtoolsEnabled	Are the asrouter devtools enabled?	ActivityStream.sys.mjs
@@ -245,6 +250,9 @@ browser.newtabpage.activity-stream.caretBlinkCount	The amount of times the caret
 browser.newtabpage.activity-stream.caretBlinkTime	Rate at which the caret blinks. This pref copies the value from the system settings	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.default.sites	Comma-separated list of default top sites to fill in behind visited sites	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.discoverystream.attribution.enabled	Boolean flag to enable newtab attribution	ActivityStream.sys.mjs
+browser.newtabpage.activity-stream.discoverystream.carousel.enabled	Boolean flag to enable the story carousel	ActivityStream.sys.mjs (162)
+browser.newtabpage.activity-stream.discoverystream.carousel.paused	Whether the user stopped the story carousel from rotating on its own	ActivityStream.sys.mjs (162)
+browser.newtabpage.activity-stream.discoverystream.carousel.slideCount	Number of stories shown in the story carousel	ActivityStream.sys.mjs (162)
 browser.newtabpage.activity-stream.discoverystream.compactGrid.enabled	Reduce the number of pixels between the Pocket cards on newtab.	FeatureManifest.yaml
 browser.newtabpage.activity-stream.discoverystream.compactImages.enabled	Reduce the height on Pocket card images on newtab.	FeatureManifest.yaml
 browser.newtabpage.activity-stream.discoverystream.config	Configuration for the new pocket new tab	ActivityStream.sys.mjs
@@ -294,6 +302,8 @@ browser.newtabpage.activity-stream.discoverystream.region-stories-block	List of 
 browser.newtabpage.activity-stream.discoverystream.region-stories-config	List of regions that get stories by default.	firefox.js
 browser.newtabpage.activity-stream.discoverystream.region-weather-config	List of regions that get weather by default.	firefox.js
 browser.newtabpage.activity-stream.discoverystream.reportAds.enabled	Pref enabling content reporting	firefox.js
+browser.newtabpage.activity-stream.discoverystream.reportAds.newReasons.enabled	Boolean flag to enable updated reporting reasons for ads	ActivityStream.sys.mjs (162)
+browser.newtabpage.activity-stream.discoverystream.sections.adAllowedRanks	An ordered, comma-separated list of section ranks that allow ads	ActivityStream.sys.mjs (162)
 browser.newtabpage.activity-stream.discoverystream.sections.blocked	A comma-separated list of strings of blocked section topics	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.discoverystream.sections.cards.enabled	Boolean flag to enable revised pocket story card UI in recommended stories	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.discoverystream.sections.clientLayout.enabled	Enables client side and remote settings layout for recommended stories	ActivityStream.sys.mjs
@@ -307,6 +317,7 @@ browser.newtabpage.activity-stream.discoverystream.sections.interestPicker.enabl
 browser.newtabpage.activity-stream.discoverystream.sections.interestPicker.visibleSections	comma separated string of sections that are visible	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.discoverystream.sections.layout	CSV string of section layouts configs	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.discoverystream.sections.locale-content-config	List of locales that get section layout by default	firefox.js
+browser.newtabpage.activity-stream.discoverystream.sections.ordering	Name of the sections ordering to render from Remote Settings	ActivityStream.sys.mjs (162)
 browser.newtabpage.activity-stream.discoverystream.sections.personalization.enabled	Boolean flag to enable personalized sections layout. Allows users to follow/unfollow topic sections.	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.discoverystream.sections.personalization.inferred.enabled	Boolean flag to enable inferred personalizaton	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.discoverystream.sections.personalization.inferred.locale-config	List of locales that use inferred personalization.	firefox.js
@@ -314,6 +325,7 @@ browser.newtabpage.activity-stream.discoverystream.sections.personalization.infe
 browser.newtabpage.activity-stream.discoverystream.sections.personalization.inferred.region-config	List of regions that use inferred personalization.	firefox.js
 browser.newtabpage.activity-stream.discoverystream.sections.personalization.inferred.user.enabled	User pref to toggle inferred personalizaton	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.discoverystream.sections.region-content-config	List of regions that get section layout by default	firefox.js
+browser.newtabpage.activity-stream.discoverystream.sections.topicNavigation.enabled	Boolean flag to enable the topic navigation strip above sections	ActivityStream.sys.mjs (162)
 browser.newtabpage.activity-stream.discoverystream.shortcuts.force_log.enabled	Boolean flag to enable logging shortcuts interactions even if enabled is off	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.discoverystream.shortcuts.personalization.enabled	Boolean flag to enable shortcuts personalization	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.discoverystream.spoc-positions	CSV string of spoc position indexes on newtab Pocket grid	ActivityStream.sys.mjs
@@ -384,6 +396,7 @@ browser.newtabpage.activity-stream.newtabWallpapers.initialWallpaper	Initial wal
 browser.newtabpage.activity-stream.newtabWallpapers.user.enabled	Boolean flag controlling wallpaper visibility -- if true the user's selected wallpaper is shown, if false it is hidden	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.newtabWallpapers.wallpaper	Current new tab page background images.	firefox.js
 browser.newtabpage.activity-stream.nova.enabled	Enables the Nova UI refresh for the new tab page.	firefox.js
+browser.newtabpage.activity-stream.pageLayouts.spacesConfig	JSON config for the spaces-thematic-v1 layout variant: an order array of space ids, a default id that the page opens on and that also takes any section or widget no other space claims, a preview boolean that turns on the tab preview, and a spaces object mapping each id to a label, an icon chrome:// URL, an optional previewImage chrome:// URL that the preview shows instead of the space's first item, and sections and widgets arrays. Defaults to the config this build ships; clearing the user value returns to it. A config that cannot render turns the layout off rather than partly applying; nothing is merged with the default. Overridden by trainhopConfig.spaces.	ActivityStream.sys.mjs (162)
 browser.newtabpage.activity-stream.pocketCta	Pocket cta and button for logged out users.	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.privacyInfo.url	Link to HNT's sponsor privacy page	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.remote-renderer.enabled	Set to true to enable the RemoteSettings backed renderer for newtab. See RemoteRenderer.sys.mjs for more details.	ActivityStream.sys.mjs
@@ -400,11 +413,13 @@ browser.newtabpage.activity-stream.showSponsored	User pref for sponsored Pocket 
 browser.newtabpage.activity-stream.showSponsoredCheckboxes	'Support Firefox' pref on 'about:settings#home' page. Toggles all sponsored results on and off at the same time	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.showSponsoredTopSites	Show sponsored top sites	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.showWeather	Weather widget for newtab	firefox.js
+browser.newtabpage.activity-stream.showWebNotifications	User pref for showing web notifications on newtab. Only consulted when system.showWebNotifications is set	ActivityStream.sys.mjs (162)
 browser.newtabpage.activity-stream.sov.amp.allocation	How many positions can be filled from amp	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.sov.enabled	Enables share of voice (SOV)	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.sov.frecency.allocation	How many positions can be filled by frecency	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.sov.frecency.exposure	Is or was the user eligible for frecency ranked sponsored shortcuts	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.sov.name	A unique id, usually this is a timestamp for the day it was generated	ActivityStream.sys.mjs
+browser.newtabpage.activity-stream.spaces.storiesOptOut	Mirrors Recommended stories being turned off while enrolled in the spaces experiment, which stops the experiment overriding it. Only written on a change, so the value a profile enrolled with is left alone, and only read while a spaces variant is assigned.	ActivityStream.sys.mjs (162)
 browser.newtabpage.activity-stream.sports.worldCup.liveEndpoint	The Merino endpoint for fetching live World Cup match data	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.sports.worldCup.matchesEndpoint	The Merino endpoint for fetching World Cup match data	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.sports.worldCup.teamsEndpoint	The Merino endpoint for fetching available World Cup teams data	ActivityStream.sys.mjs
@@ -413,7 +428,10 @@ browser.newtabpage.activity-stream.support.url	Link to HNT's support page	Activi
 browser.newtabpage.activity-stream.system.showSponsored	System pref for sponsored Pocket content	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.system.showWeather	system.showWeather	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.system.showWeatherOptIn	system.showWeatherOptIn	ActivityStream.sys.mjs
+browser.newtabpage.activity-stream.system.showWebNotifications	System pref gating the web notifications feature. Off means the feature does not exist for this profile: no capture, no surfaces, and no toggle in the customize menu	ActivityStream.sys.mjs (162)
 browser.newtabpage.activity-stream.telemetry	Enable system error and usage data collection	ActivityStream.sys.mjs
+browser.newtabpage.activity-stream.telemetry.privatePing.dwellTime.enabled	Report roughly how long the user read an organic story they opened from New Tab, on the click event in the New Tab content Ping.	firefox.js (162)
+browser.newtabpage.activity-stream.telemetry.privatePing.dwellTime.noiseScale	Scale of the Laplace noise each reported dwell time is multiplied by. A string, since prefs have no floating point type.	firefox.js (162)
 browser.newtabpage.activity-stream.telemetry.privatePing.enabled	Enables the private ping sent over OHTTP through Glean	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.telemetry.privatePing.inferredInterests.enabled	Include differentialy private inferred New Tab interests with New Tab content Ping. Only used when user has enabled personalization.	firefox.js
 browser.newtabpage.activity-stream.telemetry.privatePing.maxSubmissionDelayMs	The maximum range for the random delay from scheduling the newtab-content ping to actually sending it. The minimum is 1000 by default. This is in milliseconds.	FeatureManifest.yaml
@@ -421,6 +439,7 @@ browser.newtabpage.activity-stream.telemetry.privatePing.redactNewtabPing.enable
 browser.newtabpage.activity-stream.telemetry.structuredIngestion.endpoint	Structured Ingestion telemetry server endpoint	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.telemetry.surfaceId	surface ID sent from merino to the client from the curated-recommendations request	firefox.js
 browser.newtabpage.activity-stream.telemetry.ut.events	Enable Unified Telemetry event data collection	ActivityStream.sys.mjs
+browser.newtabpage.activity-stream.topSitesGroupedPins	Group pinned Top Sites into a contiguous block with restricted drag-and-drop reordering	ActivityStream.sys.mjs (162)
 browser.newtabpage.activity-stream.topSitesMaxSitesPerRow	Max number of Top Sites to display per row	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.topSitesRows	Number of rows of Top Sites to display	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.unifiedAds.adsFeed.enabled	Use AdsFeed.sys.mjs to fetch/cache/serve Mozilla Ad Routing Service (MARS) unified ads	ActivityStream.sys.mjs
@@ -429,6 +448,7 @@ browser.newtabpage.activity-stream.unifiedAds.endpoint	Mozilla Ad Routing Servic
 browser.newtabpage.activity-stream.unifiedAds.ohttp.enabled	Enables the MARS requests and images sent over OHTTP	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.unifiedAds.spocs.enabled	Use Mozilla Ad Routing Service (MARS) unified ads API for sponsored content in recommended stories	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.unifiedAds.tiles.enabled	Mozilla Ad Routing Service (MARS) unified ads service	firefox.js
+browser.newtabpage.activity-stream.unifiedAds.tiles.ohttpImages.enabled	Use OHTTP when requesting sponsored top sites tile images from MARS	ActivityStream.sys.mjs (162)
 browser.newtabpage.activity-stream.weather.display	Toggle the weather widget to include a text summary of the current conditions	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.weather.hourlyEndpoint	Temporary measure for trainhopping. This adds the Merino endpoint for the hourly forecasts to display in Weather Forecast widget	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.weather.locationSearchEnabled	enable location search for newtab weather widget	firefox.js
@@ -449,6 +469,8 @@ browser.newtabpage.activity-stream.widgets.focusTimer.enabled	Enables the focus 
 browser.newtabpage.activity-stream.widgets.focusTimer.interaction	Boolean flag for determining if a user has interacted with the timer widget	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.widgets.focusTimer.showSystemNotifications	Enables the focus timer widget to show system notifications	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.widgets.focusTimer.size	Size of the focus timer widget (medium or large)	ActivityStream.sys.mjs
+browser.newtabpage.activity-stream.widgets.framed.endpoint.prod	The prod Merino endpoint serving the document URL and enabled state of every framed widget	ActivityStream.sys.mjs (162)
+browser.newtabpage.activity-stream.widgets.framed.endpoint.stage	The stage Merino endpoint serving the document URL and enabled state of every framed widget	ActivityStream.sys.mjs (162)
 browser.newtabpage.activity-stream.widgets.hideAllToast.enabled	Shows a toast when all widgets are hidden via the X button	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.widgets.lists.badge.enabled	Show badge on lists widget to indicate new/beta feature	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.widgets.lists.badge.label	Label type for lists widget badge (New or Beta)	ActivityStream.sys.mjs
@@ -459,6 +481,7 @@ browser.newtabpage.activity-stream.widgets.lists.maxLists	Maximum number of list
 browser.newtabpage.activity-stream.widgets.lists.size	Size of the lists widget (medium or large)	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.widgets.maximized	Toggles maximized state for all widgets in the widgets section. It defaults to true as the default widget size is large	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.widgets.order	Widget display order as a comma-separated list of widget IDs. Empty string means use the default registry order.	ActivityStream.sys.mjs
+browser.newtabpage.activity-stream.widgets.pictureOfTheDay.endpoint	The Merino endpoint for fetching the daily Picture of the day	ActivityStream.sys.mjs (162)
 browser.newtabpage.activity-stream.widgets.row.expanded	Whether the Nova widgets row is expanded beyond its first visual row. Persists the user's Show more / Show less choice across sessions.	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.widgets.sports.forceLiveDataTrustable	Dev/QA only: bypass the pre-kickoff guard and treat /live data as trustable	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.widgets.sportsWidget.celebrations.enabled	Enables end-of-match celebration animations in the sports widget. Off by default; can also be turned on via the dedicated trainhopConfig.sportsCelebrations.enabled namespace (canonical), or the trainhopConfig.widgets.sportsWidgetCelebrationsEnabled / legacy trainhopConfig.sports.celebrationsEnabled fallbacks.	ActivityStream.sys.mjs
@@ -472,10 +495,15 @@ browser.newtabpage.activity-stream.widgets.sportsWidget.pollMatchDayMs	Sports wi
 browser.newtabpage.activity-stream.widgets.sportsWidget.pollPregameLeadMs	Sports widget: how early to enter LIVE polling before kickoff (milliseconds)	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.widgets.sportsWidget.size	Size of the sports widget (medium or large)	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.widgets.system.clocks.enabled	Enables the clock widget experiment in Nimbus	ActivityStream.sys.mjs
+browser.newtabpage.activity-stream.widgets.system.clocks.region-block	Clocks is available everywhere the container is except PL, and off by default. The second region-block is unread until widgets.clocks.enabled goes back to marketGate.	firefox.js (162)
 browser.newtabpage.activity-stream.widgets.system.enabled	Enables visibility of all widgets and controls to enable them	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.widgets.system.focusTimer.enabled	Enables the focus timer widget experiment in Nimbus	ActivityStream.sys.mjs
+browser.newtabpage.activity-stream.widgets.system.focusTimer.region-block	Focus timer is available everywhere the container is except PL, and off by default. The second region-block is unread until widgets.focusTimer.enabled goes back to marketGate.	firefox.js (162)
 browser.newtabpage.activity-stream.widgets.system.lists.enabled	Enables the to-do lists widget experiment in Nimbus	ActivityStream.sys.mjs
+browser.newtabpage.activity-stream.widgets.system.lists.region-block	Lists is available everywhere the container is except PL, and off by default. The second region-block is unread until widgets.lists.enabled goes back to marketGate.	firefox.js (162)
 browser.newtabpage.activity-stream.widgets.system.maximized	Enables the maximize widget feature experiment in Nimbus	ActivityStream.sys.mjs
+browser.newtabpage.activity-stream.widgets.system.pictureOfTheDay.region-block	Picture of the day is available everywhere the container is except PL, and off by default. The second region-block is unread until widgets.pictureOfTheDay.enabled goes back to marketGate.	firefox.js (162)
+browser.newtabpage.activity-stream.widgets.system.region-block	Regions with no widgets at all. Everywhere else the container is available and on, and each widget's own prefs decide what appears. Blank means no restriction, so there is no allow list here. Nightly ignores every list below -- see marketGate in ActivityStream.sys.mjs.	firefox.js (162)
 browser.newtabpage.activity-stream.widgets.system.sportsWidget.enabled	Enables the sports widget experiment in Nimbus	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.widgets.system.weather.enabled	Enables the weather widget experiment in Nimbus	ActivityStream.sys.mjs
 browser.newtabpage.activity-stream.widgets.system.weatherForecast.enabled	Enables the weather forecast widget experiment in Nimbus	ActivityStream.sys.mjs
@@ -516,6 +544,7 @@ browser.promo.cookiebanners.enabled	Default to enabling cookie banner reduction 
 browser.promo.focus.disallowed_regions	Avoid advertising Focus in certain regions. Comma separated string of two letter ISO 3166-1 country codes.	firefox.js
 browser.promo.focus.enabled	Default to enabling focus promos to be shown where allowed.	firefox.js
 browser.promo.pin.enabled	Default to enabling pin promos to be shown where allowed.	firefox.js
+browser.promo.relay.enabled	Default to enabling Relay promos to be shown where allowed.	firefox.js (162)
 browser.protections_panel.infoMessage.seen	Controls the initial state of the protections panel collapsible info message.	firefox.js
 browser.quitShortcut.disabled	Don't quit the browser when Ctrl + Q is pressed.	firefox.js
 browser.region.network.scan	Include wifi data in region request.	all.js
@@ -594,10 +623,23 @@ browser.sessionstore.upgradeBackup.maxUpgradeBackups	How many upgrade backups sh
 browser.settings-redesign.enabled	Settings Redesign 2025 prefs	firefox.js
 browser.shareqrcode.embed_logo	Whether to embed a logo in the center of generated QR codes.	firefox.js
 browser.shell.checkDefaultBrowser	At startup, check if we're the default browser and prompt user if not.	firefox.js
+browser.shell.desktop-entry-api	How the shell service should create desktop entries on Unix-likes. See ShellService.sys.mjs for the valid APIs.	firefox.js (162)
 browser.shell.shortcut.test	Enables file IO for testing Windows shortcut and shortcut log.	StaticPrefList.yaml
+browser.smartwindow.agent.enabled	Smart Window Agent	firefox.js (162)
+browser.smartwindow.agent.expiry.noMatchDays	Monitors pause themselves after this many days without their condition being met, and after this many days in total. Zero disables the rule.	firefox.js (162)
+browser.smartwindow.agent.suggestions.enabled	Lets "Write it for me" in the monitor create form fill in a generated task name and condition.	firefox.js (162)
+browser.smartwindow.agent.toolbar.enabled	Toolbar button that opens the monitor creation panel (bug 2062113).	firefox.js (162)
+browser.smartwindow.autoTabGrouping.enabled	Smart Window: Auto Tab Grouping (bug 2054500).	firefox.js (162)
 browser.smartwindow.chatHistory.loglevel	Smart Window Logging	firefox.js
 browser.smartwindow.enabled	Smart Window Feature	firefox.js
 browser.smartwindow.endpoint	Default endpoint for preset models	firefox.js
+browser.smartwindow.location.enabled	Smart Window: approximate location (city, region, country) from Merino geolocation, kept in memory.	firefox.js (162)
+browser.smartwindow.resumeActivity.enabled	Gates resume-activity ("pick up where you left off") starter generation.	firefox.js (162)
+browser.smartwindow.resumeCards.enabled	TODO Bug 2067871: remove once journey store is available.	firefox.js (162)
+browser.smartwindow.searchQuery.endpointURL	Smart Window: Exa search endpoint, used by the search_the_web agentic flow (bug 2037948)	firefox.js (162)
+browser.smartwindow.searchTheWebFast	Smart Window: when true, search_the_web returns Exa snippets straight to the main assistant instead of generating an answer from background page reads.	firefox.js (162)
+browser.smartwindow.smartformfill.disallowedRegions	Comma-separated ISO 3166-1 region codes where the feature is unavailable.	firefox.js (162)
+browser.smartwindow.smartformfill.enabled	Smart Window: Smart Form Fill (bug 2055009).	firefox.js (162)
 browser.smartwindow.worldcup.enabled	Smart Window: Merino World Cup Soccer tool call (bug 2038266)	firefox.js
 browser.soft_reload.only_force_validate_top_level_document	When true, soft reloads (including location.reload()) will only froce validate the top level document, subresources will be loaded normally as-if users normally navigated to the page.	StaticPrefList.yaml
 browser.spin_cursor_while_busy	Spin the cursor while the page is loading	firefox.js
@@ -614,6 +656,8 @@ browser.tabs.delayHidingAudioPlayingIconMS	This should match Chromium's audio in
 browser.tabs.fadeOutExplicitlyUnloadedTabs	Whether tabs that have been explicitly unloaded are faded out in the tab bar.	firefox.js
 browser.tabs.fadeOutUnloadedTabs	Whether unloaded tabs (either from session restore or because they are explicitly unloaded) are faded out in the tab bar.	firefox.js
 browser.tabs.groups.enabled	Controls whether users can create new tab groups via drag and drop or the tab context menu	FeatureManifest.yaml
+browser.tabs.groups.smart.agglomerativeThresholdInt	AGGLOMERATIVE cosine-distance cutoff in thousandths (825 -> 0.825). Lower is stricter (more, smaller groups); higher is more lenient (fewer, larger).	firefox.js (162)
+browser.tabs.groups.smart.clusterMethod	Clustering method: KMEANS or AGGLOMERATIVE (hierarchical, average-linkage).	firefox.js (162)
 browser.tabs.groups.smart.embeddingModelRevision	Controls embedding model version used by the feature	FeatureManifest.yaml
 browser.tabs.groups.smart.enabled	Controls whether users can use ml features for suggesting tab group names or similar tabs	FeatureManifest.yaml
 browser.tabs.groups.smart.nearestNeighborThresholdInt	value should be <= 1000 to be correctly converted (275 -> 0.275)	firefox.js
@@ -724,6 +768,7 @@ browser.urlbar.nerThreshold	Set default NER threshold value of 0.5	firefox.js
 browser.urlbar.openintab	Whether addresses and search results typed into the address bar should be opened in new tabs by default.	firefox.js
 browser.urlbar.quicksuggest.ampMatchingStrategy	The matching strategy for AMP suggestions. Zero is the usual default exact-keyword strategy. Other values are the integers defined on `AmpMatchingStrategy` in `RustSuggest.sys.mjs` (corresponding to the `AmpMatchingStrategy` enum in the Rust component coerced to a 1-based integer value).	firefox.js
 browser.urlbar.quicksuggest.ampTopPickCharThreshold	When non-zero, this is the character-count threshold (inclusive) for showing AMP suggestions as top picks. If an AMP suggestion is triggered by a keyword at least this many characters long, it will be shown as a top pick.	firefox.js
+browser.urlbar.quicksuggest.ampTopPickScoreForLargeIcon	The minimum score a top-pick AMP suggestion must have to be shown with the large-icon UI treatment used for other top picks, as a decimal string (e.g., "1.0"). If it's an empty string or otherwise can't be parsed with parseFloat, the small-icon UI treatment will be used.	firefox.js (162)
 browser.urlbar.quicksuggest.ampTopPickUseNovaIconSize	Whether or not use the Nova icon size for AMP suggestion. Otherwise, use standard rich-suggestion size.	firefox.js
 browser.urlbar.quicksuggest.contextualOptIn	Whether the Firefox Suggest contextual opt-in result is enabled.	firefox.js
 browser.urlbar.quicksuggest.contextualOptIn.dismissedCount	Number that the user dismissed the Firefox Suggest contextual opt-in result.	firefox.js
@@ -763,6 +808,8 @@ browser.urlbar.suggest.quicksuggest.nonsponsored	Whether non-sponsored quick sug
 browser.urlbar.suggest.quicksuggest.sponsored	Whether sponsored quick suggest results are shown in the urlbar. This pref is exposed to the user in the UI, and it's sticky so that its user-branch value persists regardless of whatever Firefox Suggest scenarios, with their various default-branch values, the user is enrolled in over time.	firefox.js
 browser.urlbar.suggest.realtimeOptIn	Controls whether realtime opt-in suggestions are turned on.	firefox.js
 browser.urlbar.suggest.semanticHistory.minLength	Minimum length threshold for semantic history search	firefox.js
+browser.urlbar.suggest.temporal	If `browser.urlbar.temporal.featureGate` is true, this controls whether temporal search suggestions are turned on.	firefox.js (162)
+browser.urlbar.suggest.temporal.seasonal	If `browser.urlbar.suggest.temporal` is true, this controls whether seasonal temporal search suggestions are shown.	firefox.js (162)
 browser.urlbar.switchTabs.adoptIntoActiveWindow	Whether or not to move tabs into the active window when using the "Switch to Tab" feature of the awesomebar.	firefox.js
 browser.urlbar.trending.featureGate	Enable trending suggestions and recent searches.	firefox.js
 browser.urlbar.trending.requireSearchMode	Controls whether trending suggestions are only shown in search mode or not.	FeatureManifest.yaml
@@ -969,6 +1016,7 @@ dom.capture.enabled	Disable capture attribute for input elements; only supported
 dom.caretRangeFromPoint.enabled	Similar to caretPositionFromPoint, but non-standard.	StaticPrefList.yaml
 dom.checkedUnsafePtr.dumpStacks.enabled	Use to control to dump CheckedUnsafePtr creation stack and assignment stacks.	StaticPrefList.yaml
 dom.clamp.timeout.nesting.level	HTML specification says the level should be 5 https://html.spec.whatwg.org/#timer-initialisation-steps	StaticPrefList.yaml
+dom.clipboard.customFormatSupport.enabled	Master gate for the web custom format support in the Async Clipboard API.	StaticPrefList.yaml (162)
 dom.closewatcher.enabled	https://whatpr.org/html/10168/interaction.html#closewatcher	StaticPrefList.yaml
 dom.compositionevent.allow_control_characters	Allow control characters appear in composition string. When this is false, control characters except CHARACTER TABULATION (horizontal tab) are removed from both composition string and data attribute of compositionupdate and compositionend events.	StaticPrefList.yaml
 dom.compression_streams.zstd.enabled	Compression Streams (zstd) (CompressionStream/DecompressionStream) Whether or not "zstd" is a supported format for these streams.	StaticPrefList.yaml
@@ -1054,9 +1102,13 @@ dom.gamepad.enabled	Whether the Gamepad API is enabled	StaticPrefList.yaml
 dom.gamepad.extensions.enabled	Is Gamepad Extension API enabled?	StaticPrefList.yaml
 dom.gamepad.extensions.lightindicator	Is LightIndicator API enabled in Gamepad Extension API?	StaticPrefList.yaml
 dom.gamepad.extensions.multitouch	Is MultiTouch API enabled in Gamepad Extension API?	StaticPrefList.yaml
+dom.gamepad.hand.enabled	Is Gamepad.hand enabled?	StaticPrefList.yaml (162)
+dom.gamepad.haptic_actuators.enabled	Is Gamepad.hapticActuators enabled?	StaticPrefList.yaml (162)
 dom.gamepad.haptic_feedback.enabled	Is Gamepad vibrate haptic feedback function enabled?	StaticPrefList.yaml
+dom.gamepad.pose.enabled	Is Gamepad.pose enabled?	StaticPrefList.yaml (162)
 dom.geolocation.require_system_permission.enabled	Whether to require system permission for geolocation access. See also `geo.prompt.open_system_prefs` for opening the system preferences dialog.	StaticPrefList.yaml
 dom.global_stop_script	Stop all scripts in a compartment when the "stop script" dialog is used.	all.js
+dom.html_fragment_fast_path.telemetry_sample_shift	The dom.fragment_parsing metrics time one in 2 to the power of this many innerHTML or DOMParser calls, since timing every call costs more than the fast path saves on small fragments.	StaticPrefList.yaml (162)
 dom.image.sizes_auto.enabled	<img loading=lazy sizes=auto> https://html.spec.whatwg.org/multipage/embedded-content.html#allows-auto-sizes	StaticPrefList.yaml
 dom.imagecapture.enabled	W3C draft ImageCapture API	StaticPrefList.yaml
 dom.indexedDB.connectionIdleMaintenance.pauseOnConnectionThreadMs	A pref that is used to slow down connection idle maintenance for testing purposes.	StaticPrefList.yaml
@@ -1170,6 +1222,7 @@ dom.prefetch_dns_for_anchor_https_document	Should we speculatively prefetch dns 
 dom.private-attribution.submission.enabled	User pref to control whether Private Attribution information should be collected / submitted.	StaticPrefList.yaml
 dom.prototype_document_cache.enabled	This currently only affects XHTML. For XUL the cache is always allowed.	StaticPrefList.yaml
 dom.push.connection.enabled	Is the network connection allowed to be up? This preference should be used in UX to enable/disable push.	all.js
+dom.push.declarative.enabled	Declarative Web Push https://w3c.github.io/push-api/#declarative-push-message	StaticPrefList.yaml (162)
 dom.push.indicate_aesgcm_support.enabled	Indicate the deprecated aesgcm support in PushManager.supportedContentEncodings. This does not affect actual aesgcm support, any new and existing subscriptions can still use aesgcm regardless of this pref.	StaticPrefList.yaml
 dom.push.maxQuotaPerSubscription	The maximum number of push messages that a service worker can receive without user interaction.	all.js
 dom.push.maxRecentMessageIDsPerSubscription	The maximum number of recent message IDs to store for each push subscription, to avoid duplicates for unacknowledged messages.	all.js
@@ -1177,6 +1230,7 @@ dom.push.pingInterval	Interval at which to ping PushServer to check connection s
 dom.push.quotaUpdateDelay	The delay between receiving a push message and updating the quota for a subscription. 3 seconds	all.js
 dom.push.requestTimeout	How long before we timeout	all.js
 dom.push.retryBaseInterval	Exponential back-off start is 5 seconds like in HTTP/1.1. Maximum back-off is pingInterval.	all.js
+dom.push.window_pushmanager.enabled	window.pushManager https://w3c.github.io/push-api/#extensions-to-the-serviceworkerregistration-interface	StaticPrefList.yaml (162)
 dom.quotaManager.artificialFailure.categories	A pref that specifies one or more failure categories to trigger artificial failures for testing purposes. Multiple categories can be combined using bitwise OR to represent various failure points within the code.	StaticPrefList.yaml
 dom.quotaManager.artificialFailure.errorCode	An error code used to trigger an artificial failure for testing purposes. This code is returned when the specified failure categories match and the failure is triggered based on the configured probability.	StaticPrefList.yaml
 dom.quotaManager.artificialFailure.probability	A probability (0-100) used to determine the likelihood of triggering an artificial failure for testing purposes. This value is applied when the specified failure categories match to decide if the failure should occur.	StaticPrefList.yaml
@@ -1393,16 +1447,37 @@ extensions.dataCollectionPermissions.enabled	Enable data collection permissions.
 extensions.eventPages.enabled	Whether event pages should be enabled for "manifest_version: 2" extensions.	all.js
 extensions.filterResponseServiceWorkerScript.disabled	Legacy behavior on filterResponse calls on intercepted sw script requests.	StaticPrefList.yaml
 extensions.formautofill.addresses.experiments.enabled	On android we have custom logic to control this. Ideally we should use nimbus there as well. https://github.com/mozilla-mobile/firefox-android/blob/d566743ea0f041ce27c1204da903de380f96b46e/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt#L1502-L1510	all.js
+extensions.formautofill.addresses.storage.rust.active	Which store is in fact serving addresses. Managed by Firefox, not a knob: the pref above only asks, and a profile whose copy has not completed keeps reading from where its addresses are.	all.js (162)
+extensions.formautofill.addresses.storage.rust.enabled	Move desktop addresses to the Application Services autofill store. Read at startup and watched afterwards: the addresses are copied over to the store this asks for, which then serves them once that copy is verified complete.	all.js (162)
+extensions.formautofill.addresses.storage.rust.migrationAttempts	How many launches have already tried and failed to migrate. Managed by Firefox, which gives up after a budget: the enabled pref above is then treated as false while this stays at the budget.	all.js (162)
+extensions.formautofill.addresses.storage.rust.migrationTestAttempts	How many launches have already tried and failed the dry run of the current generation. Managed by Firefox, which records the generation as done after a budget.	all.js (162)
+extensions.formautofill.addresses.storage.rust.migrationTestVersion	Which generation of the dry run above this profile has done, so a build that fixes a migration bug can bump it and measure the same profiles again.	all.js (162)
 extensions.formautofill.addresses.supportedCountries	Supported countries need to follow ISO 3166-1 to align with "browser.search.region"	all.js
 extensions.formautofill.available	Preferences for the form autofill toolkit component. The truthy values of "extensions.formautofill.addresses.available" is "on" and "detect", any other value means autofill isn't available. "detect" means it's enabled if conditions defined in the extension are met. Note: "extensions.formautofill.available" is not being used in form autofill, but need to exist for migration purposes.	all.js
+extensions.formautofill.creditCards.cvv.enabled	The user's own choice, exposed as a setting once the feature is supported. CVVs are only captured and stored when both prefs are true; see FormAutofill.isAutofillCreditCardCVVEnabled.	all.js (162)
+extensions.formautofill.creditCards.cvv.supported	Whether the CVV/CSC feature has been rolled out to this user, using the same "on"/"off" values as the other supported prefs above. Nothing about the CVV (cc-csc) field is offered while this is "off", including the setting that lets the user turn capture on or off. Given that Android also relies on this flag to determine cvv enablement, do not flip this value for all platforms and instead use platform specific checks to enable and disable this in a controlled per platform capacity.	all.js (162)
 extensions.formautofill.creditCards.heuristics.fathom.confidenceThreshold	Defines the threshold to identify whether a field is a cc field	all.js
 extensions.formautofill.creditCards.heuristics.fathom.testConfidence	This is Only for testing! Set the confidence value (> 0 && <= 1) after a field is identified by fathom	all.js
 extensions.formautofill.creditCards.heuristics.mode	Algorithm used by formautofill while determine whether a field is a credit card field 0:Heurstics based on regular expression string matching 1:Fathom in js implementation 2:Fathom in c++ implementation	all.js
+extensions.formautofill.creditCards.storage.rust.active	Which store is in fact serving credit cards. Managed by Firefox, not a knob: the pref above only asks, and a profile whose copy has not completed keeps reading from where its cards are.	all.js (162)
+extensions.formautofill.creditCards.storage.rust.dropUndecryptable	Whether the migration may leave out cards whose number would not decrypt, rather than failing on them. Set through the Nimbus feature autofill-credit-cards-drop-undecryptable.	all.js (162)
+extensions.formautofill.creditCards.storage.rust.dropUndecryptableAfterAttempts	Once that many attempts have failed, the last of them failing to decrypt a card too, cards whose number would not decrypt are left out of the migration rather than failing it.	all.js (162)
+extensions.formautofill.creditCards.storage.rust.enabled	Move desktop credit cards to the Application Services autofill store. Read at startup and watched afterwards: the cards are copied over to the store this asks for, which then serves them once that copy is verified complete.	all.js (162)
+extensions.formautofill.creditCards.storage.rust.migrationAttempts	How many launches have already tried and failed to migrate. Managed by Firefox, which gives up after a budget: the enabled pref above is then treated as false while this stays at the budget.	all.js (162)
+extensions.formautofill.creditCards.storage.rust.migrationTestAttempts	How many launches have already tried and failed the dry run of the current generation. Managed by Firefox, which records the generation as done after a budget.	all.js (162)
+extensions.formautofill.creditCards.storage.rust.migrationTestVersion	Which generation of the dry run above this profile has done, so a build that fixes a migration bug can bump it and measure the same profiles again.	all.js (162)
+extensions.formautofill.creditCards.storage.rust.migrationUndecryptableAttempts	How many of those attempts in a row failed with a card whose number would not decrypt. Managed by Firefox.	all.js (162)
 extensions.formautofill.creditCards.supported	Enable credit card autofill in all regions	FeatureManifest.yaml
 extensions.formautofill.creditCards.supportedCountries	Supported countries need to follow ISO 3166-1 to align with "browser.search.region"	all.js
 extensions.formautofill.heuristics.captureOnFormRemoval	Temporary prefs that we will be removed if the telemetry data (added in Fx123) does not show any problems with the new heuristics.	all.js
 extensions.formautofill.heuristics.fillOnDynamicFormChanges.timeout	Note: The greater the timeout value the higher the risk of automatically filling fields after a non-script/user action.	all.js
+extensions.formautofill.passports.supported	Passport autofill is still under development; keep it off by default. See extensions.formautofill.addresses.supported above for the "supported" values.	all.js (162)
 extensions.formautofill.useml	Use ML for address form field detection.	all.js
+extensions.formautofill.useml.features	Optional AutoFill tokenizer features, as a JSON array of feature keys that change a field's exported mlData: "select_option" - "<first>...<last>" option-range token for a <select>. "input_attributes" - "**maxlen<N>"/"**inputmode<mode>" tokens. "strip_common" - in forms with 3+ fields, drop tokens present in EVERY field (form-wide boilerplate like "form1"/"ctl00"). "strip_frequent" - like strip_common but drops tokens present in >=85% of the form's fields (catches near-universal boilerplate). Default "[]" (none). Each feature changes the mlData contract, so the consuming model must be trained with the same features enabled.	all.js (162)
+extensions.formautofill.useml.hint.fields	Field types whose regex-heuristic recommendation is fed to the model as a "**hint<class>" token (the "regex_hint" mlFeature); a regex prediction outside this set becomes "**hintnone". Only takes effect when "regex_hint" is in useml.features. This list is part of the model's input contract and must match the hintable set the shipped model was trained with.	all.js (162)
+extensions.formautofill.useml.ignoreFieldTypes	Comma separated list of field types the ML model is not trusted with. Those types are classified by the regular expression based heuristics instead, and any prediction the model makes for one of them is discarded. Related field types belong on the list together, see `_getRegexpHeuristicFieldNames`. Controlled by the autofill-ml-ignore-field-types Nimbus feature.	all.js (162)
+extensions.formautofill.useml.modelVersion	Pin the ML model revision to load (the encoder and head engines share one version). Empty = use the Remote Settings default.	all.js (162)
+extensions.formautofill.useml.twoHead	Use the two-engine (encoder + fusion head) field classifier instead of the single text-classification model. Controlled by the form-autofill-ml Nimbus feature.	all.js (162)
 extensions.getAddons.cache.enabled	Preferences for AMO integration	firefox.js
 extensions.htmlaboutaddons.inline-options.enabled	Whether to allow the inline options browser in HTML about:addons page.	all.js
 extensions.htmlaboutaddons.local_model_management	Local model management page enabled	all.js
@@ -1586,6 +1661,8 @@ identity.fxaccounts.remote.pairing.uri	The remote URI of the FxA pairing server	
 identity.fxaccounts.remote.profile.uri	The remote URL of the FxA Profile Server	firefox.js
 identity.fxaccounts.remote.root	The remote FxA root content URL. Must use HTTPS.	firefox.js
 identity.fxaccounts.telemetry.clientAssociationPing.enabled	Controls whether or not the client association ping has values set on it when the sync-ui-state:update notification fires.	firefox.js
+identity.fxaccounts.telemetry.clientInfoPing.enabled	Controls whether the fxAccouintsClientInfo ping is submitted.	firefox.js (162)
+identity.fxaccounts.toolbar.appMenuSignInPromo.dismissed	Whether the user dismissed the app menu's sign-in promo. Once dismissed, the promo is never shown again and the compact sign-in row takes its place. Only the app menu's promo is dismissible; the account menu's is not (bug 2070687).	firefox.js (162)
 identity.fxaccounts.toolbar.defaultVisible	True if the Firefox Accounts toolbar button should be visible when not signed in.	FeatureManifest.yaml
 identity.fxaccounts.toolbar.enabled	Prefs to control the Firefox Account toolbar menu. This pref will surface existing Firefox Account information as a button next to the hamburger menu. It allows quick access to sign-in and manage your Firefox Account.	firefox.js
 identity.fxaccounts.toolbar.pxiToolbarEnabled	Prefs to control Firefox Account panels that shows call to actions for other supported Mozilla products	firefox.js
@@ -1716,6 +1793,7 @@ javascript.options.native_regexp	The irregexp JIT for regex evaluation.	StaticPr
 javascript.options.objectfuse_for_all_protos	Whether object fuses are used to optimize constant properties on all JS objects that are used as prototypes.	StaticPrefList.yaml
 javascript.options.objectfuse_for_global	Whether object fuses are used to optimize constant properties on the global object and its lexical environment object.	StaticPrefList.yaml
 javascript.options.objectfuse_for_js_builtin_ctors_protos	Whether object fuses are used to optimize constant properties on builtin JS constructors and prototypes.	StaticPrefList.yaml
+javascript.options.other_processes_disable_jit	Whether to disable JIT in all other processes	StaticPrefList.yaml (162)
 javascript.options.parallel_parsing	Whether to use the off-thread script compilation and decoding.	StaticPrefList.yaml
 javascript.options.property_error_message_fix	Use better error message when accessing property of null or undefined.	StaticPrefList.yaml
 javascript.options.self_hosted.use_shared_memory	Whether the Parent process allocates and shares memory with all content processes. This is mirrored once, as the parent process will do this allocation early on.	StaticPrefList.yaml
@@ -1990,6 +2068,7 @@ media.getusermedia.browser.enabled	Enable tab sharing	StaticPrefList.yaml
 media.getusermedia.camera.background.mute.enabled	Turn off any cameras (but not mics) while in the background. This is desirable on mobile.	StaticPrefList.yaml
 media.getusermedia.camera.fake.force	When true enables capability enumeration and capture of a fake video capture backend. Platform independent. Note, does not come into effect when the pref `media.navigator.streams.fake` or the `fake` constraint is true.	StaticPrefList.yaml
 media.getusermedia.camera.fake.no_capabilities	When true, the fake video capture backend reports a single device with no capabilities, while still capturing from VideoCaptureFake. Has no effect unless `media.getusermedia.camera.fake.force` is also true.	StaticPrefList.yaml
+media.getusermedia.camera.fake.rotation	Rotation in degrees (0/90/180/270) reported by fake video capture sources. Allows mochitests to exercise camera rotation handling without real hardware.	StaticPrefList.yaml (162)
 media.getusermedia.camera.macavf.enabled	Use the libwebrtc AVFoundation camera backend on Mac by default. When disabled, an older forked capture module is used.	StaticPrefList.yaml
 media.getusermedia.microphone.prefer_voice_stream_with_processing.enabled	Tell the audio backend to prefer a stream adapted for voice when processing is enabled through constraints (possibly defaults). Whether it has any effect depends on the backend.	StaticPrefList.yaml
 media.getusermedia.microphone.voice_stream_priming.enabled	Tell the audio backend to create a voice stream for later re-use before asking the user for microphone permissions, if approving those permissions would result in a voice stream when created later on.	StaticPrefList.yaml
@@ -2068,10 +2147,15 @@ media.video.dropped_frame_stats.enabled	forces the number of dropped frames to 0
 media.video_stats.enabled	Are video stats enabled? (Disabling can help prevent fingerprinting.)	StaticPrefList.yaml
 media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled	Whether or not to auto-open PiP when switching tabs.	FeatureManifest.yaml
 media.volume_scale	Master HTML5 media volume scale.	all.js
+media.webrtc.capture.apply-rotation	Whether to rotate captured video frames to compensate for the rotation reported by the capture backend, so that consumers receive an upright frame. When false the buffer is delivered as captured and the rotation is passed along for the consumer to apply.	StaticPrefList.yaml (162)
 media.webrtc.enable_pq_hybrid_kex	This pref disables using PQ crypto for WebRTC DTLS code.	StaticPrefList.yaml
 media.webrtc.encoder_creation_strategy	Encoder creation strategy for WebRTC 0: prefer builtin WebRTC encoder (including OpenH264 via GMP) 1: prefer PlatformEncoderModule	StaticPrefList.yaml
 media.webrtc.net.force_disable_rtcp_reception	This pref disables the reception of RTCP. It is used for testing.	StaticPrefList.yaml
 media.webrtc.send_mlkem_keyshare	This pref enabled sending ssl_grp_kem_mlkem768x25519 Key Share for WebRTC DTLS code. When modifying this pref, please update the test_peerConnection_glean.html tests as well.	StaticPrefList.yaml
+media.webspeech.recognition.endpoint_blank_ms	How long the decoder must emit nothing before that counts as the end of an utterance, for an engine that marks no boundary itself (the multilingual model, which has no <EOU> token). Counted in audio decoded, not wall clock. The model's own blank output is the signal, so this needs no noise-floor tuning: what a word was committed is not usable here, since a transducer withholds an utterance's trailing word until the next one starts. 0 makes the whole session one utterance.	StaticPrefList.yaml (162)
+media.webspeech.recognition.idle_shutdown_grace_ms	How long the HWInference connection (and with it the utility process, when nothing else holds it) is kept alive after the last recognition session ends and the last availability/install call settles. Absorbs stop()/start() cycles and bursts of static calls, which would otherwise pay for a process relaunch each time. 0 tears it down immediately, which is what tests want.	StaticPrefList.yaml (162)
+media.webspeech.recognition.install_on_start	Whether start() offers to download the on-device model for its language when that model is supported but not installed yet, instead of failing the session with service-not-allowed. The prompt and the download are install()'s; every event, "start" included, waits for the model. Pages predating install() only ever call start(), hence the default.	StaticPrefList.yaml (162)
+media.webspeech.recognition.testing.parakeet_init_delay_ms	Delays the recognition thread, right before it acquires the parent actor's lock during session init, by this many milliseconds. Used by tests to deterministically land actor teardown in that window instead of relying on scheduling luck. 0 (default) means no delay.	StaticPrefList.yaml (162)
 media.webvtt.debug.logging	WebVTT debug logging.	all.js
 media.webvtt.testing.events	This pref controls whether dispatch testing-only events.	StaticPrefList.yaml
 media.widevine.hdcp-protection-mask	When this is true, the protection mask that Firefox replies to Widevine API QueryOutputProtectionStatus is `kProtectionHDCP` when no potential capturing.	StaticPrefList.yaml
@@ -2214,6 +2298,8 @@ network.dns.use_https_rr_as_altsvc	Whether to use HTTPS RR as AltSvc	StaticPrefL
 network.dnsCacheEntries	This is the number of dns cache entries allowed	StaticPrefList.yaml
 network.dnsCacheExpiration	In the absence of OS TTLs, the DNS cache TTL value	StaticPrefList.yaml
 network.dnsCacheExpirationGracePeriod	The grace period allows the DNS cache to use expired entries, while kicking off a revalidation in the background.	StaticPrefList.yaml
+network.dnsNegativeCacheExpiration	Lifetime (in seconds) of a negative DNS cache entry.	StaticPrefList.yaml (162)
+network.dnsNegativeCacheExpirationGracePeriod	Grace period (in seconds) for a negative DNS cache entry. During the grace period the expired negative entry is still served (optimistic DNS); for address records a background refresh is also kicked off. Applies to both address and by-type (HTTPS/TXT) negative entries.	StaticPrefList.yaml (162)
 network.early-hints.enabled	Enable 103 Early Hint status code (RFC 8297)	StaticPrefList.yaml
 network.early-hints.over-http-v1-1.enabled	Enable sending 103 (Early Hints) responses over HTTP/1.1	StaticPrefList.yaml
 network.early-hints.parent-connect-timeout	How long we should wait for EarlyHintPreloader to be used. Under normal circumstances it should be used immidiately.	StaticPrefList.yaml
@@ -2266,10 +2352,12 @@ network.http.accept-encoding	Enable http compression: comment this out in case o
 network.http.accept-encoding.dictionary	dictionary compression is always only for secure connections Added to network.http.accept-encoding.secure	all.js
 network.http.accept_include_images	When true, the default Accept request header will include the supported mime types for images.	StaticPrefList.yaml
 network.http.active_tab_priority	Whether or not we give more priority to active tab.	StaticPrefList.yaml
+network.http.akamai_waf_telemetry.enabled	Whether to collect telemetry about Akamai responses and Akamai WAF blocks.	StaticPrefList.yaml (162)
 network.http.altsvc.enabled	alt-svc allows separation of transport routing from the origin host without using a proxy.	all.js
 network.http.altsvc.proxy_checks	Whether to run proxy checks when processing Alt-Svc headers.	StaticPrefList.yaml
 network.http.connection-retry-timeout	The number of milliseconds after sending a SYN for an HTTP connection, to wait before trying a different connection. 0 means do not use a second connection.	all.js
 network.http.connection-timeout	The number of seconds after sending initial SYN for an HTTP connection to give up if the OS does not give up first	all.js
+network.http.decode_content_for_known_compressed_extensions	When true (default), decode Content-Encoding (e.g. gzip) when saving to disk even if the URL extension matches the encoding (.gz, .tgz, .zip, .z, .svgz), avoiding double-compressed files. When false, restore the legacy behavior of not decoding. See bug 610679, bug 1470011.	StaticPrefList.yaml (162)
 network.http.default-socket-type	this preference can be set to override the socket type used for normal HTTP traffic. an empty value indicates the normal TCP/IP socket type.	all.js
 network.http.dictionaries.enable	Enable HTTP Compression Dictionary support	StaticPrefList.yaml
 network.http.early_data_disable_on_error	Disable early data on an origin if SSL_ERROR_PROTOCOL_VERSION_ALERT is received	StaticPrefList.yaml
@@ -2283,6 +2371,7 @@ network.http.focused_window_transaction_ratio	The ratio of the transaction count
 network.http.happy_eyeballs_connection_attempt_delay	The time to wait between successive connection attempts (ms).	StaticPrefList.yaml
 network.http.happy_eyeballs_enabled	Whether to enable the Happy Eyeballs v3 algorithm for connection establishment	FeatureManifest.yaml
 network.http.happy_eyeballs_resolution_delay	The time to wait after receiving the first DNS response before moving on to the connection phase (ms).	StaticPrefList.yaml
+network.http.happy_eyeballs_retry_without_trr	When Happy Eyeballs is enabled and all TRR-resolved addresses fail to connect, retry the connection with TRR disabled (native DNS). This is the connection-time equivalent of the legacy nsSocketTransport native-DNS fallback.	StaticPrefList.yaml (162)
 network.http.http2.aggressive_coalescing	When true, origin A and origin B will be coalesced if they have an overlap in IP addresses as advertized by DNS, regardless if the existing connection to origin A is not to an IP present in B's DNS response. When false, an existing connection will only be reused if the connection's remote IP is also present in B's DNS response.	StaticPrefList.yaml
 network.http.http2.enabled	Try and use HTTP2 when using SSL	StaticPrefList.yaml
 network.http.http2.enabled.deps	Whether RFC7540 priorities / stream dependencies are enabled	FeatureManifest.yaml
@@ -2292,6 +2381,7 @@ network.http.http2.priority_updates	When true, Firefox will send Extensivle prio
 network.http.http2.send-push-max-concurrent-frame	When true, Firefox will send a SETTINGS_MAX_CONCURRENT_STREAMS parameter when push is disabled. Chrome doesn't send this, so some servers misbehave when we do. See Bug 1919750.	StaticPrefList.yaml
 network.http.http2.send_NO_RFC7540_PRI	This pref controls whether to send the SETTINGS_NO_RFC7540_PRIORITIES when stream dependencies are disabled, and extensible prioritization scheme is in use. defaults to false as some servers panic when they see this (bug 1928600)	StaticPrefList.yaml
 network.http.http3.0rtt_timeout	Maximum time (ms) a session can remain in ZERORTT state before being considered stuck. If a Http3Session doesn't transition to CONNECTED within this timeout, it will be closed.	StaticPrefList.yaml
+network.http.http3.abe	HTTP3: Whether to use Alternative Backoff with ECN (RFC 8511), i.e. a smaller multiplicative decrease on ECN-CE congestion events than on loss. Has no effect unless network.http.http3.cc_algorithm is set to 1 (Cubic) and network.http.http3.ecn_mark is true.	StaticPrefList.yaml (162)
 network.http.http3.alt-svc-mapping-for-testing	This is only for testing! This adds alt-svc mapping and it has a form of <host-name>;<alt-svc-header> Example: example1.com;h3=":443",example2.com;h3=":443"	all.js
 network.http.http3.apple_fast_datapath	Kill switch for the Apple fast UDP datapath (sendmsg_x/recvmsg_x). Set to false to disable probing and usage without restarting Firefox.	StaticPrefList.yaml
 network.http.http3.backup_timer_delay	When a h3 transaction is inserted in the pending queue, the time (ms) we wait to create a TCP backup connection.	StaticPrefList.yaml
@@ -2308,6 +2398,7 @@ network.http.http3.enable_certificate_compression_zlib	Whether to enable Zlib fo
 network.http.http3.enable_certificate_compression_zstd	Whether to enable Zstd for H3/QUIC certificate compression. Has no effect unless security.tls.enable_certificate_compression_zstd is true.	StaticPrefList.yaml
 network.http.http3.enable_kyber	Whether to send an mlkem768x25519 key share in HTTP/3 TLS handshakes. Has no effect unless security.tls.enable_kyber is true.	StaticPrefList.yaml
 network.http.http3.fallback_to_h2_on_error	Fallback to H2 if mHttp3Connection->Fetch returns an error in Http3Session::TryActivating	StaticPrefList.yaml
+network.http.http3.fallback_to_h2_on_protocol_error	Retry requests without HTTP/3 when the server closes an established HTTP/3 connection with an error before any part of the response was received.	StaticPrefList.yaml (162)
 network.http.http3.force-use-alt-svc-mapping-for-testing	When network.http.http3.alt-svc-mapping-for-testing is set, only use HTTP/3 to connect.	StaticPrefList.yaml
 network.http.http3.has_third_party_roots_found_in_automation	Only used for testing purposes. In automation, this value is used to override the result of third party roots check.	StaticPrefList.yaml
 network.http.http3.hystart_alternative_css_baseline	HTTP3: Whether the HyStart++ alternative CSS baseline value should be used. Has no effect unless network.http.http3.slow_start_algorithm is set to 1, which activates HyStart++.	StaticPrefList.yaml
@@ -2323,6 +2414,7 @@ network.http.http3.priority	Enable http3 network priority as described in <https
 network.http.http3.recvBufferSize	Receive buffer size of QUIC socket	StaticPrefList.yaml
 network.http.http3.retry_different_ip_family	When a Http/3 connection failed, whether to retry with a different IP address.	StaticPrefList.yaml
 network.http.http3.send_background_tabs_deprioritization	Depriorizing background tabs notifies websites when switching to or from the tab while still loading resources for the website. On one hand it might improve performance when switching to an tab with a website using the same QUIC connection. On the other hand it sends more data to the website and might be a privacy concern.	StaticPrefList.yaml
+network.http.http3.send_initial_priority_update	Whether a RFC 9218 PRIORITY_UPDATE frame should be sent on the HTTP/3 control stream at the beginning of each request.	StaticPrefList.yaml (162)
 network.http.http3.slow_start_algorithm	The slow start algorithm with which to configure neqo. 0 => Classic 1 => HyStart++ 2 => SEARCH	StaticPrefList.yaml
 network.http.http3.sni-slicing	When network.http.http3.sni-slicing is set, TLS SNI slicing is enabled.	StaticPrefList.yaml
 network.http.http3.spurious_recovery	HTTP3: Whether Spurious Congestion Event Recovery should be turned on.	StaticPrefList.yaml
@@ -2386,6 +2478,8 @@ network.http.throttle.hold-time-ms	Common prefs Delay we resume throttled backgr
 network.http.throttle.max-time-ms	After the last transaction activation or last data chunk response we only throttle for this period of time. This prevents comet and unresponsive http requests to engage long-standing throttling.	all.js
 network.http.throttle.suspend-for	V1 prefs	all.js
 network.http.tls-handshake-timeout	Close a connection if tls handshake does not finish in given number of seconds.	all.js
+network.http.upgrade_use_https_rr	When true, HTTP upgrade requests (e.g. WebSocket) use HTTPS RR.	StaticPrefList.yaml (162)
+network.http.upload_copy_max_segment_size	Max segment size, in bytes, used when copying an upload stream into a replayable buffer. Clamped to [4096, 2^31] and rounded up to a power of two.	StaticPrefList.yaml (162)
 network.http.version	<http> default	all.js
 network.http.windows-sso.container-enabled.0	Whether windows-sso is enabled for the default (0) container. To enable SSO for additional containers, add a new pref like `network.http.windows-sso.container-enabled.${containerId}` = true	StaticPrefList.yaml
 network.http.windows-sso.enabled	Whether or not we use Windows for SSO to Microsoft sites.	StaticPrefList.yaml
@@ -2476,6 +2570,7 @@ network.socket.shutdown_process_events_ms	Specifies for how many miliseconds to 
 network.ssl_tokens_cache_capacity	Capacity of the above cache, in kilobytes.	StaticPrefList.yaml
 network.ssl_tokens_cache_persistence	Enable persistence of the SSL tokens cache to disk	StaticPrefList.yaml
 network.ssl_tokens_cache_records_per_entry	How many records we store per entry	StaticPrefList.yaml
+network.sslkeylog_warning	When true, a warning banner will be displayed on error pages when SSLKEYLOGFILE is set	all.js (162)
 network.standard-url.max-length	The maximum allowed length for a URL - 1MB default.	StaticPrefList.yaml
 network.sts.max_time_for_events_between_two_polls	The max time to spend on xpcom events between two polls in ms.	all.js
 network.sts.max_time_for_pr_close_during_shutdown	During shutdown we limit PR_Close calls. If time exceeds this pref (in ms) let sockets just leak.	all.js
@@ -2514,6 +2609,7 @@ network.trr.padding	Whether to add padding in the doh dns queries (rfc 7830)	Sta
 network.trr.padding.length	The block size to pad to. Capped at 1024 bytes. Setting it to 0 doesn't add additional padding, but allows the server to respond with padding (RFC7930 Sec 4)	StaticPrefList.yaml
 network.trr.parse_on_socket_thread	When true, TRR/DoH requests and responses will be issues from and parsed on the socket thread. When false, a dedicated "TRR Background" is used.	StaticPrefList.yaml
 network.trr.ping_timeout	Similar to network.http.http2.ping-timeout, but this is used when the Http/2 connection is connected to the TRR server.	StaticPrefList.yaml
+network.trr.preconnect_allow_rfc1918	Allow the TRR pre-connect to RFC1918 and other local addresses.	StaticPrefList.yaml (162)
 network.trr.preconnect_on_foreground	Speculatively pre-connect to the TRR server when the app returns to the foreground (application-foreground), so the connection is ready before the first DNS query arrives. Effective on Android; application-foreground is not fired on desktop.	StaticPrefList.yaml
 network.trr.preserve_on_background	When true, the TRR (DoH) connection is preserved across connection-cleanup events (e.g. application-background on Android) instead of being torn down.	StaticPrefList.yaml
 network.trr.request_timeout_mode_trronly_ms	Single TRR request timeout, in milliseconds for mode 3	StaticPrefList.yaml
@@ -2559,9 +2655,11 @@ nimbus.qa.pref-1	Nimbus QA prefs. Used to monitor pref-setting test experiments.
 nimbus.qa.pref-2	The value to set for the pref.	FeatureManifest.yaml
 nimbus.rollouts.enabled	Enable Rollouts by default.	firefox.js
 page_load.deprioritization_period	Time in milliseconds during which certain tasks are deprioritized during page load.	StaticPrefList.yaml
+pdfjs.embedFallback	Show an open-PDF fallback for PDF loads from object, embed, frame, and iframe elements when the built-in viewer is disabled. Desktop only; see toolkit/components/pdfjs/jar.mn.	StaticPrefList.yaml (162)
 pdfjs.enableAltText	Set to true to enable alt text generation.	FeatureManifest.yaml
 pdfjs.enableSignatureEditor	Set to true to enable the signature editor	FeatureManifest.yaml
 pdfjs.enableUpdatedAddImage	Set to true to enable updated add image with alt text flow.	FeatureManifest.yaml
+pdfjs.handleFrameAttributeLoads	Whether PDFs loaded from attributes of unsandboxed frame/iframe elements bypass the configured handler, like object/embed loads.	StaticPrefList.yaml (162)
 pdfjs.handleOctetStream	Try to convert PDFs sent as octet-stream	firefox.js
 pdfjs.previousHandler.preferredAction	The values of preferredAction and alwaysAskBeforeHandling before pdf.js became the default.	firefox.js
 permissions.default.camera	Set default fallback values for site permissions we want the user to be able to globally change.	firefox.js
@@ -2600,6 +2698,7 @@ places.loglevel	The default Places log level.	firefox.js
 places.search.matchDiacritics	Whether or not diacritics must match in history text searches.	firefox.js
 places.semanticHistory.embeddingType	Embedding family used by Places semantic history. "static" or "contextual". Settable via Nimbus (semanticHistoryEmbeddingType).	firefox.js
 places.semanticHistory.featureGate	use semanticHistory Search feature.	FeatureManifest.yaml
+places.semanticHistory.multilingualEmbeddingRegions	Region / locale pairs that get multilingual (contextual) embeddings. Same format as supportedRegions, except a "*" region matches any region, so the entries below read as "France in English or French, or French anywhere".	firefox.js (162)
 places.semanticHistory.supportedRegions	map-like JSON of regions and locales for which the feature is supported. When `semanticHistoryEnable` is false, this list is ignored and the feature is disabled everywhere. When true, the feature is enabled only in the regions/locales listed here. The format is like: '[["AU",["en-*"]],["CA",["en-*"]], …]' where `-*` can be used as a wildcard to match any locale that starts with the given prefix.	FeatureManifest.yaml
 plain_text.wrap_long_lines	When false, text in plaintext documents does not wrap long lines.	StaticPrefList.yaml
 plugins.rewrite_youtube_embeds	Turn rewriting of youtube embeds on/off	all.js
@@ -2711,6 +2810,7 @@ privacy.trackingprotection.content.annotation.enabled	Enable content classifier 
 privacy.trackingprotection.content.annotation.engines	Comma-separated content classifier feature names whose engines are used for annotation in non-private browsing contexts. Defined feature names are in ContentClassifierService.cpp, kFeatures.	StaticPrefList.yaml
 privacy.trackingprotection.content.annotation.engines.pbmode	Comma-separated content classifier feature names whose engines are used for annotation in private browsing contexts. Defined feature names are in ContentClassifierService.cpp, kFeatures.	StaticPrefList.yaml
 privacy.trackingprotection.content.annotation.test_list_urls	Specify `|` delimited urls to use to fetch lists that will be used to annotate requests if the feature is enabled. Warning: this should not be enabled by the build.	StaticPrefList.yaml
+privacy.trackingprotection.content.mirror.mode	How the classic tracking-protection prefs drive the ContentClassifier engine prefs. See ContentClassifierPrefMirror.h. 0 (off) - do not mirror, and release any prefs it mirrored. 1 (on) - mirror the ETP prefs onto the content prefs. 2 (handover) - stop mirroring, but leave the mirrored values in place as ordinary user prefs. Unrecognized values behave as 0.	StaticPrefList.yaml (162)
 privacy.trackingprotection.content.protection.enabled	Enable content classifier service protection (blocking).	StaticPrefList.yaml
 privacy.trackingprotection.content.protection.engines	Comma-separated content classifier feature names whose engines are used for blocking in non-private browsing contexts. Defined feature names are in ContentClassifierService.cpp, kFeatures.	StaticPrefList.yaml
 privacy.trackingprotection.content.protection.engines.pbmode	Comma-separated content classifier feature names whose engines are used for blocking in private browsing contexts. Defined feature names are in ContentClassifierService.cpp, kFeatures.	StaticPrefList.yaml
@@ -2729,6 +2829,7 @@ privacy.trackingprotection.harmfuladdon.enabled	Block harmful addon URLs.	Static
 privacy.trackingprotection.lower_network_priority	Lower the priority of network loads for resources on the tracking protection list. Note that this requires the privacy.trackingprotection.annotate_channels pref to be on in order to have any effect.	StaticPrefList.yaml
 privacy.trackingprotection.pbmode.enabled	Enforce tracking protection in Private Browsing mode.	StaticPrefList.yaml
 privacy.trackingprotection.socialtracking.enabled	Block 3rd party socialtracking resources.	StaticPrefList.yaml
+privacy.trackingprotection.urlclassifier.disable_for_channel_classifier	When true, disable the URLClassifier while the ContentClassifier (channel classifier) engine is active.	StaticPrefList.yaml (162)
 privacy.userContext.enabled	Enable Contextual Identity Containers	firefox.js
 privacy.userContext.newTabContainerOnLeftClick.enabled	allows user to open container menu on a left click instead of a new tab in the default container	firefox.js
 privacy.userInteraction.document.interval	Anti-tracking user-interaction document interval.	StaticPrefList.yaml
@@ -2762,6 +2863,8 @@ reader.parse-on-load.enabled	Whether or not to perform reader mode article parsi
 reader.text_alignment	The default text alignment direction in reader mode	all.js
 reader.toolbar.vertical	Whether to use a vertical or horizontal toolbar.	all.js
 reader.word_spacing	The default word spacing in reader mode (1-9)	all.js
+remote.experimental.dynamicstart.banner.enabled	Display a banner while the servers are running after a dynamic start, and another one while an application is connected to them. Both banners are only relevant when the servers were started dynamically, so they are enabled on all channels.	all.js (162)
+remote.experimental.dynamicstart.prompt.enabled	Display a connection prompt when trying to create a session via dynamically started Marionette / Remote Agent servers.	all.js (162)
 remote.log.level	Defines the verbosity of the internal logger. Available levels are, in descending order of severity, "Trace", "Debug", "Config", "Info", "Warn", "Error", and "Fatal". The value is treated case-sensitively.	all.js
 remote.log.truncate	Certain log messages that are known to be long are truncated. This preference causes them to not be truncated.	all.js
 remote.prefs.recommended	Sets recommended automation preferences when Remote Agent or Marionette is started.	all.js
@@ -2959,6 +3062,7 @@ toolkit.telemetry.server_owner	Telemetry server owner. Please change if you set 
 toolkit.telemetry.shutdownPingSender.backgroundtask.enabled	Enables using the `pingsender` background task.	firefox.js
 toolkit.telemetry.shutdownPingSender.enabled	Enables sending the shutdown ping when Firefox shuts down.	firefox.js
 toolkit.telemetry.shutdownPingSender.enabledFirstSession	Enables sending the shutdown ping using the pingsender from the first session.	firefox.js
+toolkit.telemetry.site_categories	Site categories for notification permission telemetry Maps domains to categories for analyzing permission behavior by site type XXX(krosylight): We need to document how this list is chosen for openness.	StaticPrefList.yaml (162)
 toolkit.telemetry.translations.logLevel	Controls telemetry logs for the Translations feature throughout Firefox.	all.js
 toolkit.telemetry.unified	Whether to use the unified telemetry behavior, requires a restart.	all.js
 toolkit.telemetry.updatePing.enabled	Enables sending 'update' pings on Firefox updates.	firefox.js
@@ -3062,6 +3166,7 @@ widget.use-xdg-desktop-portal.file-picker	Whether to use gtk portal for the file
 widget.use-xdg-desktop-portal.location	Whether to use XDG portal for geolocation. https://flatpak.github.io/xdg-desktop-portal/#gdbus-org.freedesktop.portal.Location - 0: never - 1: always - 2: auto	StaticPrefList.yaml
 widget.use-xdg-desktop-portal.mime-handler	Whether to use gtk portal for the mime handler. - 0: never - 1: always - 2: auto (for now only true for flatpak, see bug 1516290)	StaticPrefList.yaml
 widget.use-xdg-desktop-portal.native-messaging	Whether to use XDG portal for native messaging. https://github.com/flatpak/xdg-desktop-portal/issues/655 - 0: never - 1: always - 2: auto (true for snap and flatpak or GTK_USE_PORTAL=1, false otherwise)	StaticPrefList.yaml
+widget.use-xdg-desktop-portal.notification	Whether to show notifications through the XDG Desktop Portal Notification interface directly instead of going through libnotify. https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Notification.html - 0: never - 1: always - 2: auto (currently false while the backend is not feature complete)	StaticPrefList.yaml (162)
 widget.use-xdg-desktop-portal.open-uri	Whether to use XDG portal for opening to a file. https://flatpak.github.io/xdg-desktop-portal/#gdbus-org.freedesktop.portal.OpenURI - 0: never - 1: always - 2: auto (true for flatpak or GTK_USE_PORTAL=1, false otherwise)	StaticPrefList.yaml
 widget.use-xdg-desktop-portal.settings	Whether to try to use XDG portal for settings / look-and-feel information. https://flatpak.github.io/xdg-desktop-portal/#gdbus-org.freedesktop.portal.Settings - 0: never - 1: always - 2: auto	StaticPrefList.yaml
 widget.wayland.coordinates-scale.enabled	Enable experimental xx-fractional-scale-v2	StaticPrefList.yaml

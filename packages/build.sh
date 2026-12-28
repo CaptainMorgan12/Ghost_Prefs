@@ -32,4 +32,5 @@ case $ID in
 esac
 getcap /usr/libexec/ghost-prefs-pageout | grep cap_sys_nice
 test -f /usr/lib/systemd/user/ghost-prefs-tabs.service
+for f in /tmp/src/data/*.tsv; do cmp "$f" "/usr/share/ghost-prefs/${f##*/}"; done
 QT_QPA_PLATFORM=offscreen ghost-prefs --version

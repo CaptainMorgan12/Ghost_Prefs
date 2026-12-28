@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.15 (2026-12-27)
+
+- Added: Firefox 162. All 148 settings that are new since ESR 153 are reviewed, each with a description and the reason why it is changed or left as it is
+- Added: five of them are turned off by default: a daily report with the number of the Mozilla account, which Firefox sends even when usage data is turned off in its settings, a count of refused pages, advertising for Firefox Relay, widgets made by AI and speech recognition by AI
+- Changed: settings that the installed version of Firefox no longer has are not selected. The entry says so, and they can still be selected by hand
+- Changed: a setting that was added manually and is part of the list since appears only once, in its entry
+- Fixed: with Firefox 162, about 20 settings were shown as already off after **Check** although they were on. **Override** wrote them all the same. **Check** has to be run once more
+
 ## 0.3.14 (2026-12-27)
 
 - Changed: a new setting leaves the list "New settings" once it is ignored or added. "Show earlier decisions" brings the decided ones back

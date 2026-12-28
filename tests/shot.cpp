@@ -323,11 +323,14 @@ int main(int argc, char **argv) {
         }
         QCheckBox *earlier = nullptr;                 // everything decided: an empty page, the decisions come back on request
         for (auto *b : w.findChildren<QCheckBox *>()) if (b->text().contains("earlier decision")) earlier = b;
-        const int decided = int(Db::decisions().size());
-        wrong(!earlier || !decided, "no earlier decisions offered");
+        const QList<Line> lines = Db::lines();
+        int decided = 0;                              // those that are part of the list since appear only there
+        for (const QString &x : Db::decisions().keys()) decided += !Db::named(lines).contains(x);
+        for (const Line &l : lines) wrong(l.level == "own" && Db::named(lines).contains(l.settings.first().name), "a setting appears twice");
+        wrong(!earlier || earlier->isHidden() != !decided || (n && !decided), "no earlier decisions offered");
         if (!n) wrong(!table->isHidden() || table->rowCount(), "everything decided, but the list is shown");
         const int left = table->rowCount();
-        if (earlier) earlier->setChecked(true), app.processEvents(), wrong(table->isHidden() || table->rowCount() != left + decided, "earlier decisions are missing"), earlier->setChecked(false), app.processEvents(), wrong(table->rowCount() != left, "earlier decisions stay");
+        if (earlier) earlier->setChecked(true), app.processEvents(), wrong((left + decided && table->isHidden()) || table->rowCount() != left + decided, "earlier decisions are missing"), earlier->setChecked(false), app.processEvents(), wrong(table->rowCount() != left, "earlier decisions stay");
         QTextStream(stdout) << "new settings: " << n << " to decide, " << left << " left, " << decided << " decided\n";
         for (auto *x : w.findChildren<QAbstractItemView *>()) wrong(x->testAttribute(Qt::WA_InputMethodEnabled), "a list opens the keyboard of a phone");
         shot("8-decided"), topics->setCurrentRow(1), shot("9-list");

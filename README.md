@@ -4,11 +4,11 @@
 
 By default, Firefox sends usage data to Mozilla and shows ads on its start page. Many of the related settings are only accessible in `about:config`. Ghost_Prefs lists them by topic, with a description, the default and current value, the recipient of data, and the source: Mozilla's documentation, the source code of Firefox, or a measurement.
 
-![Ghost_Prefs: the list of settings and the description of the selected one](docs/window-0.3.13.png)
+![Ghost_Prefs: the list of settings and the description of the selected one](docs/window-0.3.15.png)
 
 **Mobile friendly:** on small screens, the list fills the window and the description opens on its own page. In landscape, both are shown side by side.
 
-![Ghost_Prefs in phone size: list, description and landscape](docs/phone-0.3.13.png)
+![Ghost_Prefs in phone size: list, description and landscape](docs/phone-0.3.15.png)
 
 ## Usage
 
@@ -136,24 +136,25 @@ Removal: **Revert** (it also stops the service for sleeping tabs), then `sudo ap
 
 | Figure | Value |
 |---|---|
-| Firefox version | ESR 153.8 |
+| Firefox version | ESR 153.8, and the new settings of 162.0.2 |
 | Settings in Firefox | About 5,700, all scanned for privacy-related keywords |
-| Listed settings | 241 in 129 entries |
-| Recommended settings | 94, and sleeping tabs where the system supports them |
+| Listed settings | 246 in 129 entries |
+| Recommended settings | 99 (95 in Firefox 162, which no longer has four of them), and sleeping tabs where the system supports them |
 | Sources | Mozilla's documentation and source code, arkenfox, Betterfox, LibreWolf and other public lists |
 
 ## Test status
 
-Tested with Firefox ESR 153 on Debian, unless stated otherwise. Contacts and websites were tested with version 0.3.10:
+Tested with Firefox ESR 153 on Debian, unless stated otherwise. Websites were tested with version 0.3.10, contacts of Firefox 162 with version 0.3.14:
 
 - **Telemetry:** with the recommended settings, Firefox contacted no report server in two sessions of 12 and 7 minutes, including shutdown.
+- **Mozilla account:** Firefox 162 sends a daily report with the number of the account even when usage data is turned off in its settings. With the recommended settings, the report is not sent. Tested with a made-up account and a receiver on the same computer.
 - **Start page:** no ads, articles or weather. A few old pictures may still load at the first start after Override.
 - **Revert:** the previous values are restored. Tested for each entry.
-- **Contacts:** within 150 seconds after the start, an untouched Firefox contacted 23 servers, with the recommended settings 11.
+- **Contacts:** within three minutes after the start, an untouched Firefox 162 contacted 23 servers, among them one for usage data and two for advertising. With the recommended settings, it contacted 7, none of them for usage data or advertising. ESR 153: 23 and 11 servers in 150 seconds.
 - **Websites:** no difference on 49 websites and 5 captcha pages, compared with an untouched Firefox. Sign-in and captcha pages were opened, not used.
 - **Systems:** version 0.3.11 was built, installed, used and removed on clean systems with Debian 12, Ubuntu 24.04 and 26.04, and the desktop and Firefox package of Linux Mint 22.3. On Arch Linux, it was built from source. Version 0.3.14 was also used on a phone with FuriOS.
 - **New packages in version 0.3.13:** installed, used and removed on clean systems with Fedora 44 and the phone image of Nura 26.12, both for Intel and AMD. On openSUSE Tumbleweed, the package was installed and started, sleeping tabs were not tested there. The ARM packages were installed on Fedora 44 and Alpine 3.25, but not used on a phone yet.
-- **Firefox versions:** ESR 153 and version 162, as a package, from Mozilla and as a Snap. For version 162, **Check** also lists settings that are not reviewed yet.
+- **Firefox versions:** ESR 153 and version 162, as a package, from Mozilla and as a Snap. The 148 settings that are new in version 162 are reviewed.
 - **Sleeping tabs:** on each of these systems, five of six large tabs went to sleep, and their memory usage dropped from about 650 MB to 150 MB. Selected again, they responded within 30 milliseconds, without reloading.
 
 Not tested yet: forks and Flatpak. Changes are listed in [CHANGELOG.md](CHANGELOG.md).

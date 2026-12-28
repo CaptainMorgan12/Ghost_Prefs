@@ -1,6 +1,6 @@
 #!/bin/bash
 # all.sh [<firefox>]: builds and runs every test. ALL=<file with all settings of a browser> adds the test of the comparison. Pictures of the window in shots/.
-cd "$(dirname "$0")/.." || exit 1; ff=${1:-/usr/lib/firefox-esr/firefox-esr}; T=$(mktemp -d /tmp/gp-all.XXXX); trap 'rm -rf "$T"' EXIT; mkdir -p shots; unset DISPLAY WAYLAND_DISPLAY; export GHOST_PREFS_RECLAIM=0 GHOST_PREFS_SYSTEMCTL=/bin/false QT_QPA_PLATFORM=offscreen   # no test may switch the service of the person who runs this, nothing may appear on the screen of the person who runs this
+cd "$(dirname "$0")/.." || exit 1; ff=${1:-$(ls /usr/lib/firefox-esr/firefox-esr /usr/lib*/firefox/firefox 2>/dev/null | head -n 1)}; T=$(mktemp -d /tmp/gp-all.XXXX); trap 'rm -rf "$T"' EXIT; mkdir -p shots; unset DISPLAY WAYLAND_DISPLAY; export GHOST_PREFS_RECLAIM=0 GHOST_PREFS_SYSTEMCTL=/bin/false QT_QPA_PLATFORM=offscreen   # no test may switch the service of the person who runs this, nothing may appear on the screen of the person who runs this
 { cmake -B build -G Ninja . && ninja -C build ghost-prefs shot; } > build.log 2>&1 || { echo "BUILD FAILED"; grep -E 'error' build.log | head; exit 1; }; echo "build: $(grep -c 'warning:' build.log) warnings"
 echo "== files"; python3 tests/files.py build/ghost-prefs | grep -v '^ok'
 echo "== search"; python3 tests/search.py build/ghost-prefs

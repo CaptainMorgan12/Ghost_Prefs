@@ -308,7 +308,7 @@ St Store::state(const Setting &s) const {
         const QJsonObject o = m_state.value(s.name).toObject();
         if (m_waiting && (o.contains("new") ? o["new"].toBool() : eff != s.value)) return St::Next;      // only what was written since the last start
         if (m_early && m_block.value(s.name) == s.value) return St::Applied;      // read from user.js at the start, prefs.js is still the old one
-        if (cur.isEmpty() && (m_block.value(s.name) == s.value || unlisted(s))) return St::Applied;      // not in prefs.js: set again at every start and used by the browser by itself meanwhile, or removed by a version that no longer has it
+        if (cur.isEmpty() && (m_block.value(s.name) == s.value || unlisted(s) || past(s))) return St::Applied;      // not in prefs.js: set again at every start and used by the browser by itself meanwhile, or removed by a version that no longer has it
         return eff == s.value || (cur.isEmpty() && m_known.isEmpty()) ? St::Applied : St::Changed;   // the browser does not store what equals its default, and before a check we do not know that default
     }
     if (eff == s.value) return St::Already;
@@ -346,6 +346,17 @@ QStringList Store::services() const {
 
 bool Store::untouchable(const Setting &s) const { return s.inuse.endsWith('!') && !ours(s.name) && inUse(s.inuse); }
 
+int Store::past(const Setting &s) const {
+    static const QHash<QString, int> gone = [] {
+        QHash<QString, int> h;
+        QFile f(dataFile("gone.tsv"));
+        if (f.open(QIODevice::ReadOnly)) for (const QByteArray &l : f.readAll().split('\n')) if (!l.startsWith('#') && l.contains('\t')) h[QString::fromUtf8(l).section('\t', 0, 0)] = l.split('\t')[1].toInt();
+        return h;
+    }();
+    const int first = gone.value(s.name);
+    return first && profile.version.section('.', 0, 0).toInt() >= first ? first : 0;
+}
+
 QString Store::reason(const Line &l, const Setting &s) const {
     const St t = state(s);
     if (!l.hold.isEmpty() && !ours(s.name)) return "not on this device: " + l.hold;
@@ -353,6 +364,7 @@ QString Store::reason(const Line &l, const Setting &s) const {
     if (s.name == "browser.ai.control.sidebarChatbot" && !ours(s.name) && ((m_prefs.value("browser.ai.control.default") == "\"blocked\"" && !ours("browser.ai.control.default")) || (m_prefs.value("browser.ml.chat.enabled") == "false" && !ours("browser.ml.chat.enabled"))))
         return "blocked in the settings of the browser";      // this line keeps the chatbot on offer: never against a block by hand
     if (t == St::Locked) return "fixed by the system";
+    if (const int v = ours(s.name) ? 0 : past(s)) return QString("Firefox has not used this setting since about version %1").arg(v);
     if (!ours(s.name) && !s.inuse.isEmpty() && inUse(s.inuse))
         for (const auto &x : SERVICES) if (x.first == QString(s.inuse).remove('!')) return "in use: " + x.second;
     if (t == St::Yours) return "set manually: " + m_prefs.value(s.name);

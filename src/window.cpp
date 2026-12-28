@@ -1062,7 +1062,8 @@ void Window::about() {
 }
 
 void Window::showNew() {
-    const auto all = Db::decisions();
+    auto all = Db::decisions();
+    for (const QString &n : Db::named(m_lines)) all.remove(n);
     m_rows = m_open < 0 ? QList<Delta>() : Db::fresh(m_store->known(), m_lines, true);
     const int others = int(m_rows.size()) - qMax(0, m_open), open = qMax(0, m_open);
     if (!m_others->isChecked()) m_rows = m_rows.mid(0, open);
@@ -1108,7 +1109,7 @@ void Window::describeNew(int r) {
     if (r < 0 || r >= m_rows.size()) return;
     const Delta &x = m_rows[r];
     const QString action = Db::decisions().value(x.name).action;
-    m_text->setText("<h3 style='margin:0'>" + x.name + "</h3>" + (x.why.isEmpty() ? QString() : row("Reason for listing", x.why.toHtmlEscaped())) + row("Sends data", (Db::reviewed(x.name) ? "No. " + Db::reason(x.name).toHtmlEscaped() : QString("Not known yet, the setting is newer than the list of this app.")) + (QUrl(x.def.mid(1, x.def.size() - 2)).host().isEmpty() ? QString() : " It contains the address " + QUrl(x.def.mid(1, x.def.size() - 2)).host().toHtmlEscaped() + "."))
+    m_text->setText("<h3 style='margin:0'>" + x.name + "</h3>" + (x.why.isEmpty() ? QString() : row("Reason for listing", x.why.toHtmlEscaped())) + row("Sends data", (Db::reviewed(x.name) ? "Not by itself. " + Db::reason(x.name).toHtmlEscaped() : QString("Not known yet, the setting is newer than the list of this app.")) + (QUrl(x.def.mid(1, x.def.size() - 2)).host().isEmpty() ? QString() : " It contains the address " + QUrl(x.def.mid(1, x.def.size() - 2)).host().toHtmlEscaped() + "."))
                     + row("Firefox default", plain(x.def).toHtmlEscaped())
                     + (action == "ignore" ? QString() : action == "override" ? row("Added value", x.value.toHtmlEscaped()) : row("Proposed value", x.value.isEmpty() ? "None. Add asks for a value." : x.value.toHtmlEscaped())) + words(x.name));
 }

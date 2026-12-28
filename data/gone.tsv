@@ -1,0 +1,7 @@
+# settings that newer versions of Firefox no longer have: name, first version without it among those looked at (115, 128, 140, 153, 162)
+browser.newtabpage.activity-stream.widgets.sportsWidget.enabled	162
+browser.promo.focus.enabled	162
+dom.fs.writable_file_stream.enabled	162
+dom.private-attribution.submission.enabled	162
+privacy.partition.serviceWorkers	162
+toolkit.coverage.enabled	162

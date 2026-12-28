@@ -6,6 +6,9 @@ P=$T/.config/mozilla/firefox/t.default; mkdir -p "$P"; printf '[Profile0]\nName=
 start() { timeout -s TERM "${1:-12}" "$ff" --headless --no-remote --profile "$P" > /dev/null 2>&1; }
 start; cp "$P/prefs.js" "$T/before.js"; echo "profile made: $("$exe" --profiles)"
 echo "== check of the untouched profile"; "$exe" --check | tail -4
+S=$(ls "$XDG_DATA_HOME"/ghost-prefs/scan-*); grep -qP '^browser\.region\.network\.url\tstring\t"https' "$S" && ! grep -qP '^remote\.prefs\.recommended\.applied\tbool\ttrue' "$S" && echo "real defaults read: PASS" || echo "BAD: the defaults read are those of a controlled Firefox"
+cp "$S" "$T/scan"; printf 'browser.madeup.telemetry.upload_enabled\tbool\ttrue\t\n' >> "$S"; a=$("$exe" --new | grep -c madeup); printf 'remote.prefs.recommended.applied\tbool\ttrue\t\n' >> "$S"; b=$("$exe" --new | grep -c madeup); mv "$T/scan" "$S"
+[ "$a" -gt 0 ] && [ "$b" = 0 ] && echo "wrong reading is not used: PASS" || echo "BAD: a wrong reading is used ($a, $b)"
 echo "== override"; "$exe" --override | tail -2; echo "state: $("$exe" --status | cut -f4 | sort | uniq -c | paste -sd,)"
 start; echo "== after a start"; echo "state: $("$exe" --status | cut -f4 | sort | uniq -c | paste -sd,)"; "$exe" --check | grep -v '^new:'
 echo "== revert"; "$exe" --revert | tail -3; start; "$exe" --status | cut -f4 | sort | uniq -c | paste -sd,

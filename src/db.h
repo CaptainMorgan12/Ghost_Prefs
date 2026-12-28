@@ -16,6 +16,7 @@ struct Db {
         QFile f(scanFile(p));
         if (f.open(QIODevice::ReadOnly))
             for (const QByteArray &l : f.readAll().split('\n')) if (const QStringList x = QString::fromUtf8(l).split('\t'); x.size() == 4) k[x[0]] = Known{x[1], x[2], x[3] == "locked"};
+        if (k.value("remote.prefs.recommended.applied").def == "true") k.clear();      // read by 0.3.14 or older with Firefox 162: wrong defaults, Check reads them again
         return k;
     }
     static QString decisionFile() { return storeDir() + "/decisions.tsv"; }
@@ -74,12 +75,18 @@ struct Db {
         if (!all) d.erase(std::remove_if(d.begin(), d.end(), [](const Delta &x) { return x.score < 3; }), d.end());
         return d;
     }
+    static QSet<QString> named(const QList<Line> &lines) {
+        QSet<QString> s;
+        for (const Line &l : lines) if (l.level != "own") for (const Setting &x : l.settings) s << x.name;
+        return s;
+    }
     static QList<Line> lines() {                                  // our list, and in the matching topic behind the line it belongs to what the user added
         QList<Line> l = readLines(dataFile("settings.tsv"));
         for (Line &x : l) if (x.id == "memory-budget") Device::load().apply(&x);
         const auto d = decisions();
+        const QSet<QString> listed = named(l);                    // added by hand once, part of the list since: only there
         for (auto i = d.begin(); i != d.end(); ++i) {
-            if (i->action != "override") continue;
+            if (i->action != "override" || listed.contains(i.key())) continue;
             Line x;
             x.id = "own:" + i.key(), x.topic = i->topic, x.title = i.key(), x.level = "own", x.tick = true;
             x.benefit = "Manually added." + (i->version.isEmpty() ? QString() : " New in version " + i->version + ".") + (reason(i.key()).isEmpty() ? QString() : " Reviewed: " + reason(i.key()));
