@@ -2594,13 +2594,57 @@ media.webspeech.synth.dont_notify_on_error	Controls only a notice about missing 
 ui.new-webcompat-reporter.reason-dropdown.randomized	Controls only the order of the reasons in the form for reporting a broken website.
 webgl.out-of-process	Keeps the drawing of 3D graphics separate from the tab. Turning it off lowers this separation without a privacy benefit.
 webgl.out-of-process.worker	Keeps the drawing of 3D graphics by background scripts separate from the tab. Turning it off lowers this separation without a privacy benefit.
+accessibility.tagged_pdf_output.enabled	Connection to the desktop, to the keyboard or to the printer. No effect on privacy.
+apz.pan_gesture.buffer_max_age	Appearance or operation of Firefox. No effect on privacy.
+browser.aboutaddons.novaThemesPickerEnabled	Appearance or operation of Firefox. No effect on privacy.
 browser.aboutwelcome.experimentsGate.enabled	Waits for the studies of Mozilla before the welcome page opens. The entry Studies and remote changes turns the studies off.
+browser.alerts.capture.enabled	Tells other parts of Firefox on the device that a website has shown a notification. Used by the start page only with a function that is off. Nothing is sent, private windows are left out.
+browser.autocomplete.removeRecords.enabled	Lets saved entries be removed directly in the list of suggestions. Off in Firefox, a matter of operation.
+browser.bypassAutoTriggerActions	Steps that Firefox starts by itself on Windows and macOS, for example becoming the default browser. No effect on Linux.
+browser.cache.disk.index.max_dump_interval_ms	Waiting time for writing data on the device. No effect on privacy.
+browser.compactmode.auto.threshold	Appearance or operation of Firefox. No effect on privacy.
+browser.contentanalysis.interception_point.clipboard_copy.enabled	Monitoring of content in company networks. Off unless a company sets it up.
 browser.contentanalysis.interception_point.clipboard_copy.plain_text_only	Monitoring of copied content in company networks. Off unless a company sets it up.
+browser.contentanalysis.use_wasm_backend	Monitoring of content in company networks. Off unless a company sets it up.
+browser.contentanalysis.wasm_module_extension_require_signature	Monitoring of content in company networks. Off unless a company sets it up.
+browser.ctrlTab.maxPreviews	Appearance or operation of Firefox. No effect on privacy.
+browser.fireButton.enabled	Button that deletes the data of the current session. Off in Firefox. Pressed by mistake, it closes all windows.
+browser.fireButton.flow	Button that deletes the data of the current session. Off in Firefox. Pressed by mistake, it closes all windows.
+browser.highlightToSearch.callout.seen	Menu that offers a search when text is selected on a page. Not active yet: the main switch in Firefox is off. It would send the text only after a click.
+browser.highlightToSearch.copy.enabled	Menu that offers a search when text is selected on a page. Not active yet: the main switch in Firefox is off. It would send the text only after a click.
+browser.highlightToSearch.detectPageMenus	Menu that offers a search when text is selected on a page. Not active yet: the main switch in Firefox is off. It would send the text only after a click.
+browser.highlightToSearch.enabled	Menu that offers a search when text is selected on a page. Not active yet: the main switch in Firefox is off. It would send the text only after a click.
+browser.highlightToSearch.featureGate	Menu that offers a search when text is selected on a page. Not active yet: the main switch in Firefox is off. It would send the text only after a click.
+browser.highlightToSearch.ignoredSites	Menu that offers a search when text is selected on a page. Not active yet: the main switch in Firefox is off. It would send the text only after a click.
+browser.highlightToSearch.search.enabled	Menu that offers a search when text is selected on a page. Not active yet: the main switch in Firefox is off. It would send the text only after a click.
+browser.ipProtection.features.siteInclusions	State of the built-in VPN of Firefox, for example whether its panel has been opened. The VPN is used only after signing in and turning it on.
+browser.ipProtection.hasSeenFeature	State of the built-in VPN of Firefox, for example whether its panel has been opened. The VPN is used only after signing in and turning it on.
+browser.ipProtection.l10nGateVersion	State of the built-in VPN of Firefox, for example whether its panel has been opened. The VPN is used only after signing in and turning it on.
+browser.ipProtection.locationUnlockMessageDismissed	State of the built-in VPN of Firefox, for example whether its panel has been opened. The VPN is used only after signing in and turning it on.
+browser.ipProtection.openedPanelSince160	State of the built-in VPN of Firefox, for example whether its panel has been opened. The VPN is used only after signing in and turning it on.
+browser.ipProtection.siteInclusionPromptShown	State of the built-in VPN of Firefox, for example whether its panel has been opened. The VPN is used only after signing in and turning it on.
+browser.kiosk.lockdown	Tightening of security or of a locked display. Already on, best left as it is.
+browser.load-xul-position.enabled	Appearance or operation of Firefox. No effect on privacy.
+browser.migrate.arc.enabled	Limits for taking over the history of another browser, only when this is started by hand.
+browser.migrate.chrome.history.visit.limit	Limits for taking over the history of another browser, only when this is started by hand.
+browser.migrate.safari.history.limit	Limits for taking over the history of another browser, only when this is started by hand.
+browser.migrate.safari.history.visit.limit	Limits for taking over the history of another browser, only when this is started by hand.
+browser.mini-window.enabled	Appearance or operation of Firefox. No effect on privacy.
+browser.mini-window.log	Appearance or operation of Firefox. No effect on privacy.
+browser.mini-window.toolbar.edge-zone-px	Appearance or operation of Firefox. No effect on privacy.
+browser.mini-window.toolbar.hide-delay-ms	Appearance or operation of Firefox. No effect on privacy.
+browser.mini-window.toolbar.hover-reveal-delay-ms	Appearance or operation of Firefox. No effect on privacy.
 browser.ml.chat.shortcuts.debounce	Waiting time of a button for the chatbot. Nothing is sent by it.
 browser.ml.hwinference.browser_idle_shutdown_grace_ms	Waiting time before the process for AI models on the device ends. No effect on privacy.
+browser.ml.hwinference.max_restarts	Internal part or test of the AI models on the device. No effect on what is sent.
 browser.ml.linkPreview.smokeTest.lastBuildID	Memory of a self-test of the link previews, which the entry AI features turns off.
 browser.ml.llama.hwInference	Runs AI models on the device in a process of their own, which keeps them separate from websites. Best left as it is.
+browser.ml.modelHub.testing	Internal part or test of the AI models on the device. No effect on what is sent.
+browser.ml.pageExtractor.headlessTimeoutMs	Reads the text of an open page for AI features, only when one of them is used. The entry AI features turns them off.
 browser.netError.searchCTA.connectivityFreshnessMs	Age of the last connection test before an error page offers a search. The test itself belongs to the entry Connection and Wi-Fi login tests.
+browser.netError.searchCTA.connectivityRecheckTimeoutMs	Offers a search on the error page for a wrong address. Off in Firefox. It would send the address only after a click.
+browser.netError.searchCTA.decisionTimeoutMs	Offers a search on the error page for a wrong address. Off in Firefox. It would send the address only after a click.
+browser.netError.searchCTA.enabled	Offers a search on the error page for a wrong address. Off in Firefox. It would send the address only after a click.
 browser.newtabpage.activity-stream.discoverystream.carousel.enabled	Arrangement of the articles on the start page, which the entry Ads, news and weather on the start page turns off.
 browser.newtabpage.activity-stream.discoverystream.carousel.paused	Arrangement of the articles on the start page, which the entry Ads, news and weather on the start page turns off.
 browser.newtabpage.activity-stream.discoverystream.carousel.slideCount	Arrangement of the articles on the start page, which the entry Ads, news and weather on the start page turns off.
@@ -2616,68 +2660,291 @@ browser.newtabpage.activity-stream.feeds.recentsearchesfeed	Internal part for th
 browser.newtabpage.activity-stream.feeds.stocksfeed	Internal part for the widget with stock prices. A widget contacts Mozilla only after it has been added to the start page.
 browser.newtabpage.activity-stream.feeds.travelfeed	Internal part for the travel widget. A widget contacts Mozilla only after it has been added to the start page.
 browser.newtabpage.activity-stream.feeds.webnotificationsfeed	Notifications of websites shown on the start page. The function is not active yet: its main switch in Firefox is off.
+browser.newtabpage.activity-stream.newtabWallpapers.categoryOrder	Background pictures of the start page. A matter of appearance.
+browser.newtabpage.activity-stream.newtabWallpapers.customWallpaper.library.enabled	Background pictures of the start page. A matter of appearance.
+browser.newtabpage.activity-stream.newtabWallpapers.customWallpaper.nextNumber	Background pictures of the start page. A matter of appearance.
+browser.newtabpage.activity-stream.newtabWallpapers.customWallpaper.position	Background pictures of the start page. A matter of appearance.
+browser.newtabpage.activity-stream.newtabWallpapers.maxCategories	Background pictures of the start page. A matter of appearance.
+browser.newtabpage.activity-stream.newtabWallpapers.visibilityGroups	Background pictures of the start page. A matter of appearance.
+browser.newtabpage.activity-stream.pageLayouts.autoMinimizeDelayMs	Arrangement of the start page, or a note that a part was turned off during a study. A matter of appearance.
 browser.newtabpage.activity-stream.pageLayouts.spacesConfig	Arrangement of the articles on the start page, which the entry Ads, news and weather on the start page turns off.
+browser.newtabpage.activity-stream.pageLayouts.spacesOrder	Arrangement of the start page, or a note that a part was turned off during a study. A matter of appearance.
+browser.newtabpage.activity-stream.pageLayouts.variant	Arrangement of the start page, or a note that a part was turned off during a study. A matter of appearance.
+browser.newtabpage.activity-stream.pageLayouts.widgetFirstContentSlot.widget	Arrangement of the start page, or a note that a part was turned off during a study. A matter of appearance.
 browser.newtabpage.activity-stream.showWebNotifications	Notifications of websites shown on the start page. The function is not active yet: its main switch in Firefox is off.
+browser.newtabpage.activity-stream.spaces.activityOptOut	Arrangement of the start page, or a note that a part was turned off during a study. A matter of appearance.
 browser.newtabpage.activity-stream.spaces.storiesOptOut	Records that articles on the start page were turned off during a study of Mozilla. Firefox sets it by itself.
+browser.newtabpage.activity-stream.spaces.widgetsOptOut	Arrangement of the start page, or a note that a part was turned off during a study. A matter of appearance.
 browser.newtabpage.activity-stream.system.showWebNotifications	Notifications of websites shown on the start page. The function is not active yet: its main switch in Firefox is off.
 browser.newtabpage.activity-stream.telemetry.privatePing.dwellTime.enabled	Reading time of articles in the reports of the start page. Off in Firefox, and the entry Usage data turns off these reports as a whole.
 browser.newtabpage.activity-stream.telemetry.privatePing.dwellTime.noiseScale	Reading time of articles in the reports of the start page. Off in Firefox, and the entry Usage data turns off these reports as a whole.
 browser.newtabpage.activity-stream.telemetry.privatePing.minSubmissionDelayMs	Waiting time before a report of the start page is sent. The entry Usage data turns off these reports as a whole.
 browser.newtabpage.activity-stream.topSitesGroupedPins	Keeps pinned pages on the start page together. A matter of appearance.
+browser.newtabpage.activity-stream.unifiedAds.adsClient.enabled	Newer way of loading advertising on the start page. Off in Firefox, and the entry Ads, news and weather on the start page turns advertising off.
 browser.newtabpage.activity-stream.unifiedAds.tiles.ohttpImages.enabled	Loads the pictures of sponsored shortcuts through a relay. The entry Ads, news and weather on the start page turns these shortcuts off.
+browser.newtabpage.activity-stream.widgets.autoMinimize.userOverride	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.clocks.interaction	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
 browser.newtabpage.activity-stream.widgets.clocks.region-block	List of countries where Mozilla does not offer this widget. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.crossword.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.crossword.interaction	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.crossword.size	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
 browser.newtabpage.activity-stream.widgets.focusTimer.region-block	List of countries where Mozilla does not offer this widget. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.framed.allowedHostSuffixes	Addresses from which a widget may load its page: only servers of Mozilla. A widget contacts Mozilla only after it has been added to the start page.
 browser.newtabpage.activity-stream.widgets.framed.endpoint.prod	Address of the widgets that load a page of Mozilla. A widget contacts Mozilla only after it has been added to the start page.
 browser.newtabpage.activity-stream.widgets.framed.endpoint.stage	Address of the widgets that load a page of Mozilla. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.framed.environment	Addresses from which a widget may load its page: only servers of Mozilla. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.home	Rule for the countries and languages in which Mozilla offers a widget. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.horoscopes.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.horoscopes.interaction	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.horoscopes.size	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
 browser.newtabpage.activity-stream.widgets.lists.region-block	List of countries where Mozilla does not offer this widget. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.marketGate.enabled	Rule for the countries and languages in which Mozilla offers a widget. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.marketGate.enforceOnNightly	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.pictureOfTheDay.dismissedDate	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.pictureOfTheDay.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
 browser.newtabpage.activity-stream.widgets.pictureOfTheDay.endpoint	Address of the widget "Picture of the day". A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.pictureOfTheDay.interaction	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
 browser.newtabpage.activity-stream.widgets.pictureOfTheDay.region-block	List of countries where Mozilla does not offer this widget. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.pictureOfTheDay.size	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.pictureOfTheDay.wallpaperActive	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.privacy.blankChance	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.privacy.celebrationState	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.privacy.celebrationThreshold	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.privacy.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.privacy.forceCelebration	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.privacy.forceMessageId	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.privacy.maxCount	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.privacy.maxDisplayCount	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.privacy.messageState	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.privacy.showVpnMessages	Advertising for the VPN of Mozilla in a widget. Off in Firefox.
+browser.newtabpage.activity-stream.widgets.privacy.size	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.recentSearches.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.recentSearches.interaction	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.recentSearches.size	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.recentSearches.tab	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.solitaire.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.solitaire.interaction	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.solitaire.size	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.stocks.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.stocks.interaction	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.stocks.size	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.stocks.watchlist	Shares chosen for the widget with stock prices. A widget contacts Mozilla only after it has been added to the start page.
 browser.newtabpage.activity-stream.widgets.system.clocks.region-block	List of countries where Mozilla does not offer this widget. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.system.crossword.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.system.crossword.locale-config	Rule for the countries and languages in which Mozilla offers a widget. A widget contacts Mozilla only after it has been added to the start page.
 browser.newtabpage.activity-stream.widgets.system.crossword.region-block	List of countries where Mozilla does not offer this widget. A widget contacts Mozilla only after it has been added to the start page.
 browser.newtabpage.activity-stream.widgets.system.focusTimer.region-block	List of countries where Mozilla does not offer this widget. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.system.horoscopes.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
 browser.newtabpage.activity-stream.widgets.system.lists.region-block	List of countries where Mozilla does not offer this widget. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.system.pictureOfTheDay.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
 browser.newtabpage.activity-stream.widgets.system.pictureOfTheDay.region-block	List of countries where Mozilla does not offer this widget. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.system.privacy.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.system.recentSearches.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
 browser.newtabpage.activity-stream.widgets.system.region-block	List of countries where Mozilla offers no widgets at all. Empty: no restriction.
+browser.newtabpage.activity-stream.widgets.system.solitaire.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.system.stocks.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.system.travel.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.system.wrexhamAFC.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.travel.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.travel.interaction	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.travel.size	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.wrexhamAFC.enabled	Widget for the start page, off in Firefox. A widget contacts Mozilla only after it has been added to the start page.
+browser.newtabpage.activity-stream.widgets.wrexhamAFC.size	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.newtabpage.activity-stream.widgets.wrexhamAFC.view	Size, state or counter of a widget on the start page, kept on the device. Firefox sets it by itself.
+browser.pageextractor.googledocs.enabled	Reads the text of an open page for AI features, only when one of them is used. The entry AI features turns them off.
+browser.pageextractor.googledocs.timeoutMs	Reads the text of an open page for AI features, only when one of them is used. The entry AI features turns them off.
+browser.pageextractor.youtube.enabled	Reads the text of an open page for AI features, only when one of them is used. The entry AI features turns them off.
+browser.pageextractor.youtube.timeoutMs	Reads the text of an open page for AI features, only when one of them is used. The entry AI features turns them off.
+browser.preferences.notifications-section.enabled	Appearance or operation of Firefox. No effect on privacy.
+browser.privateWindowRedesign.enabled	Appearance or operation of Firefox. No effect on privacy.
+browser.privatebrowsing.introAnimationShown	Appearance or operation of Firefox. No effect on privacy.
+browser.protectionsPanelRedesign.enabled	Appearance or operation of Firefox. No effect on privacy.
+browser.referrals.enabled	Program for recommending Firefox to others, with one report at the first start. Off in Firefox; nothing is sent while the entry Usage data is applied.
+browser.referrals.pingSubmitted	Program for recommending Firefox to others, with one report at the first start. Off in Firefox; nothing is sent while the entry Usage data is applied.
+browser.resourceMonitor.enabled	Display of the memory and processor used by tabs, on the device. Off in Firefox.
+browser.search.configV3.featureGate	New form of the list of search engines, without a change for the user.
+browser.search.separatePrivateDefault.enabled	Another search engine for private windows. The choice is not offered yet in Firefox.
+browser.search.separatePrivateDefault.featureGate	Another search engine for private windows. The choice is not offered yet in Firefox.
 browser.shell.desktop-entry-api	Way in which Firefox creates entries in the menu of the desktop.
+browser.smartwindow.actionsToolbar.actionCount	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.actionsToolbar.enabled	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.actionsToolbar.prompt	Text of a request to the assistant of Smart Window. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.actionsToolbar.refreshDelayMs	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.agent.enabled	The agent of Smart Window watches pages for a condition set by the user. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.agent.expiry.maxAgeDays	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.agent.expiry.noMatchDays	Number of days after which the agent of Smart Window pauses. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.agent.monitorAnnouncement	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.agent.suggestions.enabled	The agent of Smart Window watches pages for a condition set by the user. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.agent.supportedRegions	The agent of Smart Window watches pages for a condition set by the user. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.agent.toolbar.enabled	The agent of Smart Window watches pages for a condition set by the user. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.agentUI.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
+browser.smartwindow.aiTabHistory.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
+browser.smartwindow.aiTabStore.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
+browser.smartwindow.aiWindow.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
+browser.smartwindow.aitab.enabled	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.aitab.menus	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.auth.guest.mode	Way of signing in to Smart Window. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.auth.impl	Way of signing in to Smart Window. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.auth.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
 browser.smartwindow.autoTabGrouping.enabled	Smart Window sorts tabs into groups with AI models. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.autoTabGrouping.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
+browser.smartwindow.autoTabGrouping.maxCandidateTabs	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.autoTabGrouping.maxGroups	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.autoTabGrouping.minCandidateTabs	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.autoTabGrouping.minCohesion	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.autoTabGrouping.minTabsPerGroup	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.autoTabGrouping.nonEnglishThresholdInt	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.autoTabGrouping.preloadModels	Smart Window sorts tabs into groups with AI models. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.autoTabGrouping.supportedLocales	Smart Window sorts tabs into groups with AI models. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.autoTabGrouping.timeoutMs	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.chatConversation.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
+browser.smartwindow.chatHistory.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
+browser.smartwindow.chatStore.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
+browser.smartwindow.conversationHistory.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
+browser.smartwindow.conversationStore.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
 browser.smartwindow.firstrun.singlePageWithAutoModel	Welcome page of Smart Window. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.location.enabled	Smart Window asks Mozilla for the approximate location (city, region, country). Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.manageTabs.includeChatTab	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.memories.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
+browser.smartwindow.monitorAgent.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
+browser.smartwindow.monitorStore.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
 browser.smartwindow.resumeActivity.enabled	Smart Window offers to continue earlier activities. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.resumeCards.enabled	Smart Window offers to continue earlier activities. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.searchQuery.apiKey	The assistant of Smart Window searches the web through the service Exa. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.searchQuery.endpointURL	The assistant of Smart Window searches the web through the service Exa. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.searchTheWebAnswers	The assistant of Smart Window gets written answers from the search service Exa. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.searchTheWebFast	The assistant of Smart Window searches the web through the service Exa. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.smartbarMentions.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
 browser.smartwindow.smartformfill.disallowedRegions	The AI of Smart Window fills in forms. Smart Window is off, and the entry AI features keeps it blocked.
 browser.smartwindow.smartformfill.enabled	The AI of Smart Window fills in forms. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.smartformfill.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
+browser.smartwindow.smartformfill.maxPageContentLength	Limit for the AI of Smart Window that fills in forms. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.smartformfill.maxTabs	Limit for the AI of Smart Window that fills in forms. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.smartformfill.minFormFields	Limit for the AI of Smart Window that fills in forms. Smart Window is off, and the entry AI features keeps it blocked.
+browser.smartwindow.tabManagement.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
+browser.smartwindow.telemetry.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
+browser.smartwindow.toolUI.logLevel	Amount of messages in the log for developers of Smart Window. Nothing is sent by it.
+browser.tabs.contextmenu.altstructure.enabled	Appearance or operation of Firefox. No effect on privacy.
+browser.tabs.groups.removedHintShown	Appearance or operation of Firefox. No effect on privacy.
+browser.tabs.groups.saveHintShownCount	Appearance or operation of Firefox. No effect on privacy.
 browser.tabs.groups.smart.agglomerativeThresholdInt	Fine-tuning of the suggestions for tab groups, which the entry AI features turns off.
 browser.tabs.groups.smart.clusterMethod	Fine-tuning of the suggestions for tab groups, which the entry AI features turns off.
+browser.tabs.loadUILinkInBackground	Appearance or operation of Firefox. No effect on privacy.
+browser.tabs.loadUILinkInTab	Appearance or operation of Firefox. No effect on privacy.
+browser.tabs.selectMRUOnClose	Appearance or operation of Firefox. No effect on privacy.
+browser.tabs.splitview.trigger.createCount	Appearance or operation of Firefox. No effect on privacy.
+browser.tabs.splitview.trigger.delay_ms	Appearance or operation of Firefox. No effect on privacy.
+browser.toolbars.tab-groups.enabled	Appearance or operation of Firefox. No effect on privacy.
+browser.urlbar.ipc.chromeMessagePassing	Appearance or operation of the address bar. No effect on what is sent.
+browser.urlbar.mentions.maxGroupResults	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
+browser.urlbar.newtab.featureGate	Appearance or operation of the address bar. No effect on what is sent.
+browser.urlbar.newtab.variantA	Appearance or operation of the address bar. No effect on what is sent.
+browser.urlbar.newtab.variantB	Appearance or operation of the address bar. No effect on what is sent.
 browser.urlbar.quicksuggest.ampTopPickScoreForLargeIcon	Size of the icon of a sponsored suggestion. The entry Suggestions from Mozilla in the address bar turns these suggestions off.
+browser.urlbar.resultTargetMenu.featureGate	Appearance or operation of the address bar. No effect on what is sent.
+browser.urlbar.searchModeSwitcher.skipTabStop	Appearance or operation of the address bar. No effect on what is sent.
+browser.urlbar.share-button.enabled	Appearance or operation of the address bar. No effect on what is sent.
+browser.urlbar.smartbar.maxResults	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
+browser.urlbar.smartbar.showSearchSuggestionsFirst	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
 browser.urlbar.suggest.temporal	Suggestions that depend on the date or the season. Not active yet: the main switch in Firefox is off.
 browser.urlbar.suggest.temporal.seasonal	Suggestions that depend on the date or the season. Not active yet: the main switch in Firefox is off.
+browser.urlbar.temporal.featureGate	Main switch for suggestions that depend on the date or the season. Off in Firefox.
 browser.urlbar.trackerCount.enabled	Shows the number of blocked trackers of a page. Counted on the device. Not active yet: the main switch in Firefox is off.
+browser.urlbar.trackerCount.featureGate	Main switch for the number of blocked trackers in the address bar. Off in Firefox, counted on the device.
+browser.urlbar.trimWww	Appearance or operation of the address bar. No effect on what is sent.
+browser.urlbar.unifiedSearchButton.historyInSearchMode	Appearance or operation of the address bar. No effect on what is sent.
+browser.widgets.generated.apiKey	Widgets made by an AI on a server at the request of the user. Off in Firefox, and the entry AI features keeps them blocked.
+browser.widgets.generated.enabled	Widgets made by an AI on a server at the request of the user. Off in Firefox, and the entry AI features keeps them blocked.
+browser.widgets.generated.endpoint	Widgets made by an AI on a server at the request of the user. Off in Firefox, and the entry AI features keeps them blocked.
+browser.widgets.generated.localPrompt	Widgets made by an AI on a server at the request of the user. Off in Firefox, and the entry AI features keeps them blocked.
+browser.widgets.generated.loglevel	Widgets made by an AI on a server at the request of the user. Off in Firefox, and the entry AI features keeps them blocked.
+browser.widgets.generated.maxTurns	Widgets made by an AI on a server at the request of the user. Off in Firefox, and the entry AI features keeps them blocked.
+browser.widgets.generated.model	Widgets made by an AI on a server at the request of the user. Off in Firefox, and the entry AI features keeps them blocked.
+clipboard.readCrossOriginCustomFormats.enabled	Lets websites read further kinds of copied content. Off in Firefox, which is the private side.
+clipboard.readCustomFormatsFromClipboard.enabled	Lets websites read further kinds of copied content. Off in Firefox, which is the private side.
+devtools.application.speculativeLoads	Tools for website developers. No effect unless they are opened.
+devtools.browserconsole.filter.chrome	Tools for website developers. No effect unless they are opened.
+devtools.browserconsole.filter.content	Tools for website developers. No effect unless they are opened.
+devtools.inspector.split-orientation	Tools for website developers. No effect unless they are opened.
+devtools.netmonitor.bodyLimit	Tools for website developers. No effect unless they are opened.
+devtools.performance.recording.duration.aboutlogging	Tools for website developers. No effect unless they are opened.
+devtools.performance.recording.entries.aboutlogging	Tools for website developers. No effect unless they are opened.
+devtools.performance.recording.features.aboutlogging	Tools for website developers. No effect unless they are opened.
+devtools.performance.recording.interval.aboutlogging	Tools for website developers. No effect unless they are opened.
+devtools.performance.recording.preset.aboutlogging	Tools for website developers. No effect unless they are opened.
+devtools.performance.recording.threads.aboutlogging	Tools for website developers. No effect unless they are opened.
+devtools.settings.redesign-enabled	Tools for website developers. No effect unless they are opened.
+devtools.webconsole.filter.chrome	Tools for website developers. No effect unless they are opened.
+devtools.webconsole.filter.content	Tools for website developers. No effect unless they are opened.
+docshell.shistory.restoreSubframesOnReload	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
+dom.audio_session.block_start_during_interrupt.enabled	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
+dom.cc.unlink_test	Waiting time, limit or test inside Firefox. No effect on privacy.
 dom.clipboard.customFormatSupport.enabled	Lets websites copy further kinds of content. Reading the clipboard still requires a confirmation. Part of how websites work.
+dom.compression_streams.brotli.large_window.enabled	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
+dom.document.domcontentloaded.synchronous.enabled	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
+dom.document.load_promises.enabled	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
+dom.document_language_metadata.load_timeout_ms	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.document_language_metadata.max_retries	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.document_language_metadata.retry_delay_base_ms	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.editcontext.allow_canvas	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.editcontext.suppress_notifying_ime_timeout	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.editcontext.suppress_notifying_ime_timeout_focus	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.element.blocking.timeout-ms	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.enable_container_timing	Lets a page measure how its own parts were loaded. The entry Measurements by websites turns off such measurements as a whole.
+dom.event.mouse.xbuttons.enabled	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
+dom.fetch.streaming_upload	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
+dom.forms.retain_focus_on_disabled.enabled	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
+dom.fs.privateBrowsing.enabled	File storage for websites in private windows. Not finished by Mozilla and off, which is the private side.
 dom.gamepad.hand.enabled	Details about game controllers for websites. The entry Game controllers turns off access as a whole.
 dom.gamepad.haptic_actuators.enabled	Details about game controllers for websites. The entry Game controllers turns off access as a whole.
 dom.gamepad.pose.enabled	Details about game controllers for websites. The entry Game controllers turns off access as a whole.
+dom.html_fragment_fast_path.enabled	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
 dom.html_fragment_fast_path.telemetry_sample_shift	Share of page operations that are timed for the statistics of Mozilla. Not sent while the entry Usage data is applied.
+dom.input.color_eyedropper.enabled	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
+dom.ipc.reply.timeout	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.ipc.utilityProcess.shutdownTimeoutSecs	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.ipc.utilityProcess.startup_timeout_ms	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.ipc.utilityProcess.testing.skipInitCompleted	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.ipc.validatePrincipal.testing.allowContentSystemDocuments	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.jsipc.check_safeForUntrustedWebProcess	Tightening of security or of a locked display. Already on, best left as it is.
+dom.links.sync_fragment_navigation	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
+dom.navigation.new_frame_load_behavior.enabled	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
+dom.performance.deliverytype.enabled	Lets a page measure how its own parts were loaded. The entry Measurements by websites turns off such measurements as a whole.
 dom.push.declarative.enabled	Newer form of website notifications. They arrive only after permission has been given.
 dom.push.window_pushmanager.enabled	Newer form of website notifications. They arrive only after permission has been given.
+dom.quotaManager.encryption.enabled	Encrypts the storage of websites on the disk. Not finished by Mozilla and off.
+dom.quotaManager.maxOriginsToSaveInOneBatch	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.quotaManager.originMetadataFlushCheckIntervalMs	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.quotaManager.originWriteQuiescentThresholdMs	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.quota_exceeded_error.enabled	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
+dom.range.cut_contents.use_flat_tree	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
+dom.reporting.permissionsPolicy.enabled	Rules a website can set for its own pages. Not finished by Mozilla and off.
+dom.security.permissionsPolicy.experimental.enabled	Rules a website can set for its own pages. Not finished by Mozilla and off.
+dom.security.permissionsPolicy.header.enabled	Rules a website can set for its own pages. Not finished by Mozilla and off.
+dom.security.permissionsPolicy.webidl.enabled	Rules a website can set for its own pages. Not finished by Mozilla and off.
+dom.security.sanitizer.while-parsing	Tightening of security or of a locked display. Already on, best left as it is.
+dom.security.trusted_types.readiness_telemetry.enabled	Counts for a study of Mozilla. Off in Firefox; nothing is sent while the entry Usage data is applied.
+dom.serializer.normalize_inline_style_when_copying.enabled	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
+dom.speculation_rules.eager_hover_delay_ms	Detail of loading pages in advance at the request of a website. The function is off, and the entry Loading before a click keeps it off.
+dom.speculation_rules.max_body_bytes	Detail of loading pages in advance at the request of a website. The function is off, and the entry Loading before a click keeps it off.
+dom.speculation_rules.max_records_per_document	Detail of loading pages in advance at the request of a website. The function is off, and the entry Loading before a click keeps it off.
+dom.speculation_rules.moderate_hover_delay_ms	Detail of loading pages in advance at the request of a website. The function is off, and the entry Loading before a click keeps it off.
+dom.speculation_rules.prefetch.dry_run	Detail of loading pages in advance at the request of a website. The function is off, and the entry Loading before a click keeps it off.
+dom.speculation_rules.record_expiry_ms	Detail of loading pages in advance at the request of a website. The function is off, and the entry Loading before a click keeps it off.
+dom.speculation_rules.same_site_only	Detail of loading pages in advance at the request of a website. The function is off, and the entry Loading before a click keeps it off.
+dom.speculation_rules.wait_timeout_ms	Detail of loading pages in advance at the request of a website. The function is off, and the entry Loading before a click keeps it off.
+dom.template-for.enabled	Newer function for websites, or a change in how pages are handled. Part of how websites work, no effect on privacy.
+dom.viewTransitions.cross-document.pageswap-timeout-ms	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.viewTransitions.hit-testing	Waiting time, limit or test inside Firefox. No effect on privacy.
+dom.webcrypto.encapsulation.enabled	Encryption against future quantum computers, further kinds. Not finished and off; the kind in general use is already on.
 dom.webnotifications.navigate.enabled	Newer form of website notifications. They arrive only after permission has been given.
+dom.worker.remoteDebugger.enabled	Tools for website developers. No effect unless they are opened.
 extensions.formautofill.addresses.storage.rust.active	State of the move of saved addresses to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
 extensions.formautofill.addresses.storage.rust.enabled	State of the move of saved addresses to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
 extensions.formautofill.addresses.storage.rust.migrationAttempts	State of the move of saved addresses to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
 extensions.formautofill.addresses.storage.rust.migrationTestAttempts	State of the move of saved addresses to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
 extensions.formautofill.addresses.storage.rust.migrationTestVersion	State of the move of saved addresses to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
+extensions.formautofill.addresses.storage.rust.runMigrationTest	State of the move of saved addresses and credit cards to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
 extensions.formautofill.creditCards.cvv.enabled	Saves the security code of a credit card. Not offered yet: the main switch in Firefox is off.
 extensions.formautofill.creditCards.cvv.supported	Saves the security code of a credit card. Not offered yet: the main switch in Firefox is off.
 extensions.formautofill.creditCards.storage.rust.active	State of the move of saved credit cards to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
@@ -2688,52 +2955,203 @@ extensions.formautofill.creditCards.storage.rust.migrationAttempts	State of the 
 extensions.formautofill.creditCards.storage.rust.migrationTestAttempts	State of the move of saved credit cards to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
 extensions.formautofill.creditCards.storage.rust.migrationTestVersion	State of the move of saved credit cards to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
 extensions.formautofill.creditCards.storage.rust.migrationUndecryptableAttempts	State of the move of saved credit cards to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
+extensions.formautofill.creditCards.storage.rust.runMigrationTest	State of the move of saved addresses and credit cards to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
+extensions.formautofill.passports.enabled	Filling in passport data. Not finished by Mozilla and off.
 extensions.formautofill.passports.supported	Filling in passport data. Not finished by Mozilla and off.
+extensions.formautofill.suppressUnrecognizedAutocomplete.enabled	Leaves out fields that a website has marked in an unknown way. A detail of filling in forms on the device.
 extensions.formautofill.useml.features	AI model that recognizes the fields of forms. Not active: the main switch in Firefox is off.
 extensions.formautofill.useml.hint.fields	AI model that recognizes the fields of forms. Not active: the main switch in Firefox is off.
 extensions.formautofill.useml.ignoreFieldTypes	AI model that recognizes the fields of forms. Not active: the main switch in Firefox is off.
 extensions.formautofill.useml.modelVersion	AI model that recognizes the fields of forms. Not active: the main switch in Firefox is off.
+extensions.formautofill.useml.nativeOnnxAvailable	AI model that recognizes the fields of forms. Not active: the main switch in Firefox is off.
+extensions.formautofill.useml.timeoutMS	AI model that recognizes the fields of forms. Not active: the main switch in Firefox is off.
 extensions.formautofill.useml.twoHead	AI model that recognizes the fields of forms. Not active: the main switch in Firefox is off.
+extensions.formautofill.useml.useHeuristicsForOther	AI model that recognizes the fields of forms. Not active: the main switch in Firefox is off.
+extensions.spellcheck.inline.dom-mutation-coalescing-threshold	Speed of the spell checker, which works on the device.
+general.autoscroll.speed_multiplier	Appearance or operation of Firefox. No effect on privacy.
+geo.provider.network.requestCache.maxAgeDays	Number of days for which the location found last is stored on the device, for the current network only, so that the location service is asked less often. Only after a website has been allowed to ask for the location. Clearing the cache deletes it.
+gfx.canvas.colorspace.enabled	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.canvas.remote.use-draw-image-fast-path-dmabuf	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.font_rendering.fontconfig.skip_legacy_fonts	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.remote-texture.recycle.enabled	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.blob.largeish-px	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.blob.relaxed-active-threshold	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.debug.color-target-init	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.enable-angle	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.path-aa.samples	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.paths	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.paths.swgl	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.render-backend-thread-count	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.shared-instance-buffer	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.svg-activity.mostly-active-percent	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.svg-images.opacity	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.svg-mask-propagates-activity	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.svg-shapes.blend	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.svg-shapes.ellipses	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.svg-shapes.gradients	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.svg-shapes.strokes	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.svg-simple-clips	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.svg-text	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.svg-text.fill-opacity	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gfx.webrender.trim-paused-renderers.mode	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+gl.allow-high-power	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
 identity.fxaccounts.toolbar.appMenuSignInPromo.dismissed	Remembers that an offer to sign in was closed. Firefox sets it by itself.
+image.decode.defer_if_not_visible	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+image.jpeg.dct-scaling.enabled	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+image.jpeg.dct-scaling.min-factor	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+image.jxl.decode_participants	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+image.webp.scaled-decoding.enabled	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+image.webp.scaled-decoding.min-factor	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
 javascript.options.experimental.inline_simple_field_initializers	New function of the language JavaScript. Part of how websites work, no effect on privacy.
 javascript.options.experimental.iterator_chunking	New function of the language JavaScript. Part of how websites work, no effect on privacy.
 javascript.options.experimental.iterator_includes	New function of the language JavaScript. Part of how websites work, no effect on privacy.
 javascript.options.experimental.iterator_join	New function of the language JavaScript. Part of how websites work, no effect on privacy.
 javascript.options.experimental.promise_allkeyed	New function of the language JavaScript. Part of how websites work, no effect on privacy.
 javascript.options.experimental.regexp_buffer_boundaries	New function of the language JavaScript. Part of how websites work, no effect on privacy.
+javascript.options.ion.environment_specialization	Technique for running programs of websites. A matter of speed or for developers, no effect on privacy.
 javascript.options.other_processes_disable_jit	Turns off the compiler for JavaScript in further processes of Firefox. No effect on privacy; the effect on security and speed is not tested.
+javascript.options.wasm_baseline_debug	Technique for running programs of websites. A matter of speed or for developers, no effect on privacy.
+javascript.options.wasm_cont_stack_max_vmem	Technique for running programs of websites. A matter of speed or for developers, no effect on privacy.
+layers.gpu-process.allow-headless	Drawing of pages and pictures. A matter of speed or appearance, no effect on privacy.
+layout.css.alpha-color-function.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.anchor-positioning.follows-transforms.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.border-shape.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.calc-typed-arithmetic.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.display-animations.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.display-grid-lanes.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.fake-webkit-scrollbar.enabled-domains	List of websites that need a workaround for their scroll bars. Part of how websites work.
+layout.css.grid-intrinsic-sizing.measure-bsize	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.ident-function.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.inherit-function.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.line-clamp.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.margin-trim.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.moz-placeholder.content.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.namespace.exposed-in-workers-and-worklets	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.prefers-color-scheme.meta-tag.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.progress-function.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.quirks.final-uri-check	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.quotes.match-parent.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.random-item.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.random.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.supports.at-rule.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.text-autospace-size.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.text-decoration-inset-percentage.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.transitions-override-ua	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.typed-om-color.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.css.webkit-input-placeholder.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.forms.button-input-align-content-block.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+layout.scrolled-area-changed.content.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+mathml.a.element.enabled	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+media.audio.reuse-stream-on-seek	Playing or recording of sound and video. A matter of speed or operation, no effect on privacy.
+media.decoder.frame-color-metadata.enabled	Playing or recording of sound and video. A matter of speed or operation, no effect on privacy.
+media.eme.mediadrm.provisioning.url-override	Address for tests of copy-protected video on Android.
+media.geckoview.audio_session_type.enabled	Used on Android only.
 media.getusermedia.camera.fake.rotation	Rotation of a made-up camera, for tests only.
+media.getusermedia.camera.fake.rotation-test-pattern	Picture of a made-up camera, for tests only.
+media.hardware-video-decoding-vulkan.force-enabled	Videos through the graphics chip with the technique Vulkan. Can save energy, not tested here. No effect on privacy.
+media.hardware-video-decoding-vulkan.prefer-system-ffmpeg	Videos through the graphics chip with the technique Vulkan. Can save energy, not tested here. No effect on privacy.
+media.lazy_loading.enabled	Playing or recording of sound and video. A matter of speed or operation, no effect on privacy.
+media.mediacapabilities.codec-support-cache.enabled	Playing or recording of sound and video. A matter of speed or operation, no effect on privacy.
+media.mediasource.mp3.enabled	Playing or recording of sound and video. A matter of speed or operation, no effect on privacy.
 media.navigator.mediadatadecoder_av1_enabled	Uses the hardware of the device for the video format AV1 in calls. A matter of speed, no effect on privacy.
 media.peerconnection.allow_old_setParameters.allowlist	Exception for an older way of controlling calls on websites of Google. Part of how websites work.
+media.seek-resume.audio-preroll-usecs	Playing or recording of sound and video. A matter of speed or operation, no effect on privacy.
+media.seek-resume.video-preroll-frames-hw	Playing or recording of sound and video. A matter of speed or operation, no effect on privacy.
+media.seek-resume.video-preroll-frames-sw	Playing or recording of sound and video. A matter of speed or operation, no effect on privacy.
+media.use-remote-encoder.audio.software	Playing or recording of sound and video. A matter of speed or operation, no effect on privacy.
+media.use-remote-encoder.video.platform	Playing or recording of sound and video. A matter of speed or operation, no effect on privacy.
+media.use-remote-encoder.video.software	Playing or recording of sound and video. A matter of speed or operation, no effect on privacy.
+media.videocontrols.picture-in-picture.enable-when-occluded.enabled	Playing or recording of sound and video. A matter of speed or operation, no effect on privacy.
+media.videocontrols.picture-in-picture.playback-speed.enabled	Playing or recording of sound and video. A matter of speed or operation, no effect on privacy.
 media.webrtc.capture.apply-rotation	Rotates the picture of the camera upright. No effect on access to the camera.
 media.webspeech.recognition.endpoint_blank_ms	Waiting time of the speech recognition for websites, which the entry Speech recognition turns off. Speech is processed on the device only.
 media.webspeech.recognition.idle_shutdown_grace_ms	Waiting time of the speech recognition for websites, which the entry Speech recognition turns off. Speech is processed on the device only.
 media.webspeech.recognition.install_on_start	Offers to download the language model of the speech recognition for websites, which the entry Speech recognition turns off. Speech is processed on the device only. Firefox asks before the download.
 media.webspeech.recognition.testing.parakeet_init_delay_ms	Waiting time of the speech recognition for websites, which the entry Speech recognition turns off. Speech is processed on the device only.
+network.android_doh.rollout_request_timeout_ms	Used on Android only.
+network.dns.refresh_negative_addr_on_use	Network technique. A matter of speed or stability, no effect on privacy.
 network.dnsNegativeCacheExpiration	Number of seconds for which Firefox remembers that an address does not exist. Network technique, no effect on privacy.
 network.dnsNegativeCacheExpirationGracePeriod	Number of seconds for which Firefox remembers that an address does not exist. Network technique, no effect on privacy.
+network.http.close_connections_on_background	Network technique. A matter of speed or stability, no effect on privacy.
 network.http.decode_content_for_known_compressed_extensions	Avoids files that are compressed twice after saving. No effect on privacy.
+network.http.happy_eyeballs_connection_attempt_delay_multiplier	Network technique. A matter of speed or stability, no effect on privacy.
+network.http.happy_eyeballs_proxy_enabled	Network technique. A matter of speed or stability, no effect on privacy.
 network.http.happy_eyeballs_retry_without_trr	Uses the ordinary name lookup when the addresses from encrypted lookup cannot be reached. Active only in test versions of Firefox, and never when encrypted lookup is the only one allowed.
+network.http.happy_eyeballs_upgrade_enabled	Network technique. A matter of speed or stability, no effect on privacy.
+network.http.http2.max_header_list_size	Network technique. A matter of speed or stability, no effect on privacy.
+network.http.http2.reject_duplicate_pseudo_headers	Tightening of security or of a locked display. Already on, best left as it is.
+network.http.http2.send_max_header_list_size	Network technique. A matter of speed or stability, no effect on privacy.
 network.http.http3.abe	Behavior of the connection type HTTP/3 when data is lost. Network technique, no effect on privacy.
 network.http.http3.fallback_to_h2_on_protocol_error	Behavior of the connection type HTTP/3 after a fault: the older type is used. Network technique, no effect on privacy.
 network.http.http3.send_initial_priority_update	Behavior of the connection type HTTP/3 for the order of transfers. Network technique, no effect on privacy.
+network.http.microsoft-entra-sso.device-only	Sign-in with a Microsoft account of a company. Off unless it is set up.
 network.http.upgrade_use_https_rr	Uses details from the name lookup also for connections that stay open (WebSocket). Network technique, no effect on privacy.
 network.http.upload_copy_max_segment_size	Size of the pieces when files are uploaded. Network technique, no effect on privacy.
+network.idn.allowed_limited_use_scripts	List of rare scripts that are shown as they are in web addresses. The entry Show the real form of foreign letters shows all of them in technical form.
+network.mimesniff.sniff_misconfigured_types	Recognizes files that a server has labelled wrongly. Part of how websites work.
+network.protocol-handler.prompt-without-user-activation	A page cannot open another program without a click or a question. A protection, already on.
 network.sslkeylog_warning	Warns on error pages when the keys of encrypted connections are being recorded. A protection, already on.
 network.trr.preconnect_allow_rfc1918	Connection to the service for encrypted name lookup in advance. Works on Android only.
+network.webtransport.http2.enabled	Network technique. A matter of speed or stability, no effect on privacy.
+pdfjs.disableWorkerRendering	Display of PDF files. No effect on what is sent.
 pdfjs.embedFallback	Display of PDF files inside other pages. No effect on privacy.
 pdfjs.enableNova	Appearance of the PDF viewer.
+pdfjs.enableSignatureVerification	Display of PDF files. No effect on what is sent.
 pdfjs.featuresNotificationDismissed	Remembers that a notice in the PDF viewer was closed. Firefox sets it by itself.
 pdfjs.handleFrameAttributeLoads	Display of PDF files inside other pages. No effect on privacy.
+pdfjs.rendererWorkerCount	Display of PDF files. No effect on what is sent.
 permissions.default.register-protocol-handler	Websites have to ask before they can become the program for links such as mail addresses. This is the default.
 places.semanticHistory.multilingualEmbeddingRegions	Languages for the search in the history by meaning, which works on the device and sends nothing.
+places.semanticHistory.smartwindow.distanceThreshold	Detail of Smart Window, a window with an AI assistant. Smart Window is off, and the entry AI features keeps it blocked.
+print.skpdf.image-encoding-quality	Connection to the desktop, to the keyboard or to the printer. No effect on privacy.
+print.windows.skia-gdi.enabled	Connection to the desktop, to the keyboard or to the printer. No effect on privacy.
+print.windows.skia-gdi.raster-dpi	Connection to the desktop, to the keyboard or to the printer. No effect on privacy.
+privacy.containers.switchDuringNavigation.enabled	Opens a website that belongs to a container in this container, also from a link. Not finished by Mozilla and off.
 privacy.trackingprotection.content.mirror.mode	Passes the settings of the tracking protection on to its newer filter. Best left as it is.
+privacy.trackingprotection.content.testing.use_test_trackers_engines	Test of the tracking protection by its developers. Best left as it is: a change can weaken the protection.
 privacy.trackingprotection.urlclassifier.disable_for_channel_classifier	Turns off the older of two filters of the tracking protection while the newer one is active. Best left as it is: a change can weaken the protection.
 remote.experimental.dynamicstart.banner.enabled	Notice while another program can control Firefox. A protection, already on.
 remote.experimental.dynamicstart.connectionbanner.enabled	Notice while another program can control Firefox. A protection, already on.
+remote.experimental.dynamicstart.enabled	Remote control of Firefox by other programs, for tests and assistants. Off unless a program starts it.
 remote.experimental.dynamicstart.prompt.enabled	Notice while another program can control Firefox. A protection, already on.
+remote.screenshot.use_readback	Remote control of Firefox by other programs, for tests and assistants. Off unless a program starts it.
+security.connection_allowlists.enabled	Rules a website can set for its own pages. Not finished by Mozilla and off.
+security.csp.strict-dynamic-url.enabled	Rules a website can set for its own pages. Not finished by Mozilla and off.
+security.csp.url-hashes.enabled	Rules a website can set for its own pages. Not finished by Mozilla and off.
+security.lockstore.unlock.enabled	Internal part of the storage for keys and certificates. Best left as it is.
+security.tls.enable_mldsa	Encryption against future quantum computers, further kinds. Not finished and off; the kind in general use is already on.
+security.tls.enable_mlkem1024	Encryption against future quantum computers, further kinds. Not finished and off; the kind in general use is already on.
+security.utility_pkcs11_module_process.scan_delay_ms	Internal part of the storage for keys and certificates. Best left as it is.
+sidebar.newTool.migration.passwords	Appearance or operation of Firefox. No effect on privacy.
+sidebar.newTool.migration.resourcemonitor	Appearance or operation of Firefox. No effect on privacy.
+sidebar.newTool.migration.widgets	Appearance or operation of Firefox. No effect on privacy.
+sidebar.openTabsPanel.collapsedWindows	Appearance or operation of Firefox. No effect on privacy.
+sidebar.openTabsPanel.hoverPreview.enabled	Appearance or operation of Firefox. No effect on privacy.
+sidebar.openTabsPanel.sortOption	Appearance or operation of Firefox. No effect on privacy.
+signon.storage.rust.active	State of the move of saved passwords to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
+signon.storage.rust.enabled	State of the move of saved passwords to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
+signon.storage.rust.maxPrimaryPasswordDeferrals	State of the move of saved passwords to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
+signon.storage.rust.migrationAttempts	State of the move of saved passwords to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
 signon.storage.rust.primaryPasswordDeferrals	State of the move of saved passwords to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
+signon.storage.rust.restoreAttempts	State of the move of saved passwords to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
+signon.storage.rust.restoreAttemptsVersion	State of the move of saved passwords to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
+signon.storage.rust.restoreEnabled	State of the move of saved passwords to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
+signon.storage.rust.restoreTargetVersion	State of the move of saved passwords to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
+signon.storage.rust.restoreVersion	State of the move of saved passwords to a new storage on the device. Firefox sets it by itself; a change can lead to lost entries.
+svg.use-element.block-inline-event-handlers	Newer function for the design of websites. Part of how websites work, no effect on privacy.
+telemetry.fog.apply_stored_client_id	Technical part of the usage data. Nothing is sent while the entry Usage data is applied.
 telemetry.fog.backup.client_id	Copy of the number for usage data. Firefox sets it by itself, and nothing is sent while the entry Usage data is applied.
+telemetry.fog.enable_fog_transport	Technical part of the usage data. Nothing is sent while the entry Usage data is applied.
+telemetry.fog.enable_store_submitted_pings	Technical part of the usage data. Nothing is sent while the entry Usage data is applied.
+telemetry.fog.test.decelerate_early_events	Technical part of the usage data. Nothing is sent while the entry Usage data is applied.
+toolkit.asyncshutdown.crash_timeout_additional_wait	Waiting time for writing data on the device. No effect on privacy.
 toolkit.telemetry.site_categories	List that sorts large websites into groups for the statistics on notification requests. Not sent while the entry Usage data is applied.
+ui.mouse.right_click.select_in_editable	Appearance or operation of Firefox. No effect on privacy.
+ui.mouse.right_click.select_under_cursor	Appearance or operation of Firefox. No effect on privacy.
 webgl.workarounds.finish-before-blitframebuffer-with-multiple-attachments	Workaround for a fault in graphics drivers. No effect on privacy.
+widget.gtk.x11-key-repeat-throttle.enabled	Connection to the desktop, to the keyboard or to the printer. No effect on privacy.
+widget.swipe.haptic-feedback.enabled	Connection to the desktop, to the keyboard or to the printer. No effect on privacy.
+widget.swipe.touchscreen.enabled	Swiping with a finger goes back and forward between pages. Not finished by Mozilla and off. No effect on privacy.
+widget.use-xdg-desktop-portal.native-messaging-proxy	Connection to the desktop, to the keyboard or to the printer. No effect on privacy.
 widget.use-xdg-desktop-portal.notification	Way in which notifications are passed to the desktop.
+widget.wayland.session-management.enabled	Connection to the desktop, to the keyboard or to the printer. No effect on privacy.

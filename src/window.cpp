@@ -251,7 +251,7 @@ Window::Window() {
     connect(m_back, &QToolButton::clicked, this, [this] { open(List); });
     connect(m_title, &QToolButton::clicked, this, [this] { if (m_page == List) open(Topics); });
     connect(m_find, &QToolButton::toggled, this, [this](bool on) { if (!on) m_search->clear(); open(List); if (on) m_search->setFocus(); });
-    connect(m_tree, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *i) { if (m_small && !m_flat && !m_rowsNarrow->handled && i->flags() & Qt::ItemIsSelectable) open(Text); m_rowsNarrow->handled = false; });
+    connect(m_tree, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *i) { if (i->data(0, Qt::UserRole).toString() == "+all") return m_topics->setCurrentRow(1); if (m_small && !m_flat && !m_rowsNarrow->handled && i->flags() & Qt::ItemIsSelectable) open(Text); m_rowsNarrow->handled = false; });
     connect(m_choose, &QPushButton::clicked, this, [this] { if (auto *i = m_tree->currentItem()) i->setCheckState(0, i->checkState(0) == Qt::Checked ? Qt::Unchecked : Qt::Checked), arrange(); });
     connect(m_topics, &QListWidget::itemClicked, this, [this] { if (m_small) open(List); });
     connect(new QShortcut(Qt::Key_Back, this), &QShortcut::activated, this, [this] { open(List); });
@@ -270,13 +270,7 @@ Window::Window() {
     connect(m_copy, &QPushButton::clicked, this, &Window::copy);
     connect(m_delete, &QPushButton::clicked, this, &Window::remove);
     connect(m_folder, &QPushButton::clicked, this, [this] { QDesktopServices::openUrl(QUrl::fromLocalFile(m_profiles[m_at].path)); });
-    connect(m_topics, &QListWidget::currentRowChanged, this, [this](int row) {      // a topic chosen: the search is over
-        m_before = row;
-        if (searching() && rest()) searched(m_search->text());          // the same words among the other settings
-        else if (searching()) m_search->clear();
-        else show_();
-    });
-    connect(m_topics, &QListWidget::itemClicked, this, [this](QListWidgetItem *i) { if (searching() && !rest()) m_before = m_topics->row(i), m_search->clear(); });
+    connect(m_topics, &QListWidget::currentRowChanged, this, [this] { searching() ? searched(m_search->text()) : show_(); });      // the same words in another topic
     connect(m_search, &QLineEdit::textChanged, this, &Window::searched);
     connect(new QShortcut(QKeySequence::Find, this), &QShortcut::activated, this, [this] { m_search->setFocus(), m_search->selectAll(); });
     connect(new QShortcut(Qt::Key_Escape, m_search, nullptr, nullptr, Qt::WidgetShortcut), &QShortcut::activated, m_search, &QLineEdit::clear);
@@ -364,7 +358,7 @@ void Window::arrange() {                         // wide: everything at once; sm
     m_head->setVisible(!s), m_help->setVisible(!s), m_title->setVisible(s);
     m_back->setVisible(s && !list), m_find->setVisible(s && list), m_more->setVisible(s && list);
     m_title->below = list || m_page == Topics ? m_head->text() : QString(), m_title->updateGeometry(), m_title->update();
-    m_title->setText(list ? searching() ? "Search results" : m_topics->currentItem() ? m_topics->currentItem()->text() : QString() : text ? "Setting" : m_page == Topics ? "Topics" : "Firefox profile");
+    m_title->setText(list ? searching() ? topic().isEmpty() ? QString("Search results") : topicName() + ": results" : m_topics->currentItem() ? m_topics->currentItem()->text() : QString() : text ? "Setting" : m_page == Topics ? "Topics" : "Firefox profile");
     m_search->setVisible(!s || (list && (m_find->isChecked() || searching())));
     m_panel->setVisible(s ? m_page == Browser : m_head->isChecked());
     m_left->setVisible(m_store && !m_store->services().isEmpty() && (!s || m_page == Browser));
@@ -402,7 +396,7 @@ void Window::arrange() {                         // wide: everything at once; sm
     for (int k : {2, 3, 4}) m_new->setColumnHidden(k, s || (k == 4 && width() < 1000));
     m_new->setColumnHidden(1, !m_earlier->isChecked() || m_earlier->isHidden());
     static_cast<QVBoxLayout *>(layout())->setContentsMargins(s ? 8 : 12, s ? 2 : 10, s ? 8 : 12, s ? 8 : 12), layout()->setSpacing(s ? 6 : 10);
-    m_search->setPlaceholderText(s ? "Search, for example: crash report" : "Search by name or description, for example: crash report");
+    m_search->setPlaceholderText(!topic().isEmpty() ? "Search in " + topicName() : s ? "Search, for example: crash report" : "Search by name or description, for example: crash report");
     static const char *const look = "QPushButton { border: none; border-radius: 10px; padding: 0 18px; background: rgba(127, 127, 127, 45); } QPushButton:pressed { background: rgba(127, 127, 127, 90); } QPushButton#main { background: palette(highlight); color: palette(highlighted-text); font-weight: bold; } QPushButton:disabled, QPushButton#main:disabled { background: rgba(127, 127, 127, 25); color: rgba(127, 127, 127, 150); }"
         "QToolButton { border: none; border-radius: 10px; padding: 0 8px; } QToolButton:checked, QToolButton:pressed { background: rgba(127, 127, 127, 60); } QToolButton::menu-indicator { image: none; }"
         "QLineEdit { border: 1px solid rgba(127, 127, 127, 110); border-radius: 10px; background: palette(base); } QScrollBar:vertical { width: 6px; background: transparent; } QScrollBar::handle:vertical { background: palette(mid); border-radius: 3px; min-height: 40px; } QScrollBar::add-line, QScrollBar::sub-line { height: 0; }"
@@ -501,27 +495,17 @@ QList<QPair<Line, Setting>> Window::chosen() const {
     return o;
 }
 
-void Window::searched(const QString &text) {      // in all topics; when the field is empty again: back to the topic from before
-    const bool on = searching();
-    m_found.clear(), m_words.clear(), m_fits.clear(), m_foundOthers.clear();
-    if (on && rest()) {
+void Window::searched(const QString &text) {      // in the topic shown; what the other topics have is offered as a link
+    m_found.clear(), m_words.clear(), m_fits.clear(), m_foundOthers.clear(), m_outside = 0;
+    if (searching() && rest()) {
         others();
         const Search::Result r = m_otherIndex.find(text);
         for (const auto &h : r.hits) m_foundOthers << m_others2[h.line].id;
         m_words = r.words;
-    } else if (on) {
+    } else if (searching() && topic() != "*new") {
         const Search::Result r = m_index.find(text);
-        for (const auto &h : r.hits) m_found << m_lines[h.line].id, m_fits += h.settings;
+        for (const auto &h : r.hits) within(m_lines[h.line]) ? (void)(m_found << m_lines[h.line].id, m_fits += h.settings) : (void)++m_outside;
         m_words = r.words;
-    }
-    if (on && m_topics->currentRow() != 1 && !rest()) {
-        m_before = m_topics->currentRow();
-        const QSignalBlocker b(m_topics);
-        m_topics->setCurrentRow(1);
-    } else if (!on && m_before >= 0) {
-        const QSignalBlocker b(m_topics);
-        m_topics->setCurrentRow(m_before);
-        m_before = -1;
     }
     show_();
 }
@@ -607,9 +591,11 @@ void Window::show_() {
             i->setExpanded(unfolded.contains(l.id));
             if (l.id == now) m_tree->setCurrentItem(i);
         };
+        QSet<QString> ignored;
+        if (const auto all = Db::decisions(); rest()) for (auto i = all.begin(); i != all.end(); ++i) if (i->action == "ignore") ignored << i.key();
         const auto other = [&](const QString &id) {
             const QString name = id.mid(1);
-            auto *i = new QTreeWidgetItem(m_tree, {name, Db::reason(name).isEmpty() ? "Not reviewed" : "", m_store->known().isEmpty() ? QString() : plain(m_store->now({name, {}, {}, m_store->known().value(name).def, {}, {}, {}})).left(14)});
+            auto *i = new QTreeWidgetItem(m_tree, {name, ignored.contains(name) ? "Ignored" : Db::reason(name).isEmpty() ? "Not reviewed" : "", m_store->known().isEmpty() ? QString() : plain(m_store->now({name, {}, {}, m_store->known().value(name).def, {}, {}, {}})).left(14)});
             i->setData(0, Qt::UserRole, id);
             i->setToolTip(0, tip(name));
             if (m_free.contains(name)) i->setFlags(i->flags() | Qt::ItemIsUserCheckable), i->setCheckState(0, Qt::Unchecked);
@@ -617,10 +603,17 @@ void Window::show_() {
         };
         if (searching()) {                                               // best first
             const qsizetype n = m_found.size() + m_foundOthers.size();
-            head(!n ? "No results" : QString("%1 %2").arg(n).arg(n == 1 ? "result" : "results"));
+            head((!n ? QString("No results") : QString("%1 %2").arg(n).arg(n == 1 ? "result" : "results")) + (topic().isEmpty() ? QString() : " in " + topicName()));
+            if (m_outside) {
+                auto *more = new QTreeWidgetItem(m_tree, {QString("%1 %2 in other topics").arg(m_outside).arg(n ? "more" : m_outside == 1 ? "result" : "results")});
+                more->setData(0, Qt::UserRole, "+all");
+                more->setFlags(Qt::ItemIsEnabled);
+                more->setFirstColumnSpanned(true);
+                more->setForeground(0, palette().color(QPalette::Link));
+            }
             for (const QString &id : m_found) for (const Line &l : m_lines) if (l.id == id) add(l);
             for (const QString &id : m_foundOthers) other(id);
-            m_tree->setCurrentItem(m_tree->topLevelItem(n ? 1 : 0));
+            m_tree->setCurrentItem(m_tree->topLevelItem(n ? m_outside ? 2 : 1 : 0));
         } else if (topic() == "*wait") {
             const char *const names[] = {"Awaiting Override", "Awaiting restart of Firefox"};
             for (int k = 0; k < 2; ++k) {
@@ -1027,7 +1020,7 @@ void Window::describeOther(const QString &name) {
     static const QRegularExpression hump("(?<=\\p{Ll})(?=\\p{Lu})|[._-]+");
     QString h = "<h3 style='margin:0'>" + name.toHtmlEscaped() + "</h3>";
     h += row("Mozilla's description", !Db::explain(name).isEmpty() ? Db::explain(name).toHtmlEscaped() : "None. In words: " + QString(name).replace(hump, " ").toLower().toHtmlEscaped() + ".");
-    h += row("Reason for not being listed", Db::reason(name).isEmpty() ? "Not reviewed." : Db::reason(name).toHtmlEscaped());
+    h += row("Reason for not being listed", Db::reason(name).isEmpty() ? Db::decisions().value(name).action == "ignore" ? "Ignored in the list of new settings." : "Not reviewed." : Db::reason(name).toHtmlEscaped());
     if (k.def.isEmpty()) h += row("Firefox default", m_store->known().isEmpty() ? "Available after <b>Check</b>." : "None.");
     else h += row("Firefox default", plain(k.def).toHtmlEscaped()) + row("Current value", plain(m_store->now({name, k.type, {}, k.def, {}, {}, {}})).toHtmlEscaped());
     const QString why = protects(name);
@@ -1064,11 +1057,13 @@ void Window::about() {
 void Window::showNew() {
     auto all = Db::decisions();
     for (const QString &n : Db::named(m_lines)) all.remove(n);
+    const auto major = [](const QString &v) { return v.section('.', 0, 0); };
+    all.removeIf([&](decltype(all)::iterator i) { return major(i->version) != major(m_store->profile.version) && !(i->action == "override" && Db::reviewed(i.key())); });      // of an older version of the browser: no longer new, in its topic or among the other settings
     m_rows = m_open < 0 ? QList<Delta>() : Db::fresh(m_store->known(), m_lines, true);
     const int others = int(m_rows.size()) - qMax(0, m_open), open = qMax(0, m_open);
     if (!m_others->isChecked()) m_rows = m_rows.mid(0, open);
     m_others->setVisible(others > 0);
-    m_others->setText(QString("Show %1 other new settings, probably unrelated to privacy").arg(others));
+    m_others->setText(QString("Show %1 other new settings: already off, or probably unrelated to privacy").arg(others));
     int old = 0;                                 // added earlier, reviewed since: no benefit
     for (auto i = all.begin(); i != all.end(); ++i) old += i->action == "override" && Db::reviewed(i.key());
     m_earlier->setVisible(!all.isEmpty());
@@ -1101,6 +1096,16 @@ void Window::showNew() {
             if (k == 1 && done) { QFont f = m->font(); f.setBold(true), m->setFont(f); }
             m_new->setItem(i, k, m);
         }
+    }
+    if (searching()) {
+        const QStringList words = m_search->text().toLower().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+        int n = 0;
+        for (int i = 0; i < m_rows.size(); ++i) {
+            const QString name = m_rows[i].name.toLower();
+            const bool fits = std::all_of(words.begin(), words.end(), [&](const QString &w) { return name.contains(w); });
+            m_new->setRowHidden(i, !fits), n += fits;
+        }
+        m_newText->setText(QString("<b>%1 of %2 names contain the words of the search.</b>").arg(n).arg(m_rows.size()));
     }
     m_text->setText(m_rows.isEmpty() ? QString() : "Select a setting to display its description.");
 }

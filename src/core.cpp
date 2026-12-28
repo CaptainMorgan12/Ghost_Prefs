@@ -575,8 +575,8 @@ bool validValue(const QString &type, const QString &v) {
 
 QList<Delta> newSettings(const QMap<QString, Known> &found, const QSet<QString> &known, const QList<Line> &lines) {
     const auto ci = QRegularExpression::CaseInsensitiveOption;
-    static const QRegularExpression words("telemetry|report|metric|ping(s|\\.|$)|upload|collect|sponsor|attribution|stud(y|ies)|experiment|rollout|recommend|promo|suggest|merino|contile|spocs|ohttp|"
-        "interest|personali|impression|prefetch|predict|speculative|region|geo|beacon|coverage|heartbeat|survey|advert|\\bads?\\b|\\.ai\\.|\\.ml\\.|smart|chatbot|weather|stories|fingerprint|track|"
+    static const QRegularExpression words("telemetry|report|metric|ping(s|\\.|$)|upload|collect|sponsor|attribution|stud(y|ies)|experiment|rollout|recommend|referral|promo|\\bvpn|ip_?protection|suggest|merino|contile|spocs|ohttp|"
+        "interest|personali|impression|prefetch|predict|speculati(ve|on)|capture|page_?extract|region|geo|beacon|coverage|heartbeat|survey|advert|\\bads?\\b|\\.ai\\.|\\.ml\\.|smart|chatbot|weather|stories|fingerprint|track|"
         "discover|captive|connectivity|crash|normandy|shield|trending|captcha|clipboard|autofill|formfill|\\bpush\\b|uitour|refer+er|\\btrr\\b|ocsp|\\bgmp|relay|translat|from_?mozilla|mobile_?app|data_?submission|"
         "remote_?setting|useRemote|download.*remote|0rtt|punycode|address_only|notification|scripting|policy\\.disabled|getAddons|sports|topsites", ci);
     // worth a look, but which side is the private one has to be found out: no value is proposed

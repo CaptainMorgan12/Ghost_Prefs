@@ -55,7 +55,7 @@ int main(int argc, char **argv) {
         auto *search = w.findChild<QLineEdit *>("search");
         const auto top = [&] { return tree->topLevelItem(1) ? tree->topLevelItem(1)->data(0, Qt::UserRole).toString() : QString(); };
         const auto wrong = [&](bool x, const char *what) { if (x) ++bad, QTextStream(stdout) << "BAD search: " << what << '\n'; };
-        topics->setCurrentRow(3);
+        topics->setCurrentRow(1);
         const QString topic = topics->currentItem()->text(), info = w.findChild<QLabel *>("info")->text();
         const int rows = tree->topLevelItemCount();
         search->setText("crash submit"), shot("10-search");
@@ -66,8 +66,25 @@ int main(int argc, char **argv) {
         search->setText("xyzzyq"), shot("10-nothing"), wrong(tree->topLevelItemCount() != 1, "nothing found");
         search->setText("ads"), w.resize(400, 760), shot("10-search-narrow"), w.resize(1180, 720), app.processEvents();
         search->clear(), wrong(topics->currentItem()->text() != topic || tree->topLevelItemCount() != rows, "back to the topic");
-        search->setText("crash"), topics->setCurrentRow(2), wrong(!search->text().isEmpty() || topics->currentRow() != 2, "a topic ends the search");
-        search->setText("crash"), emit topics->itemClicked(topics->item(1)), wrong(!search->text().isEmpty() || topics->currentRow() != 1, "All topics ends the search");
+        const auto ids = [&] { QStringList o; for (int k = 0; k < tree->topLevelItemCount(); ++k) o << tree->topLevelItem(k)->data(0, Qt::UserRole).toString(); o.removeAll(""); return o; };
+        search->setText("mozilla");                   // only the topic shown, the others behind a link; the words stay when another topic is chosen
+        const qsizetype everywhere = ids().size();
+        int sum = 0, other = -1;
+        for (int k = 2; k < topics->count(); ++k) {
+            if (topics->item(k)->data(Qt::UserRole).toString().startsWith('*')) continue;
+            topics->setCurrentRow(k);
+            const QStringList o = ids();
+            const int hits = int(o.size()) - o.contains("+all");
+            sum += hits, wrong(search->text() != "mozilla" || topics->currentRow() != k, "another topic keeps the words");
+            wrong(o.contains("+all") != (hits < everywhere), "link to the other topics");
+            for (const Line &l : Db::lines()) if (o.contains(l.id)) wrong(l.topic != topics->item(k)->data(Qt::UserRole).toString(), "a result from another topic");
+            if (hits && hits < everywhere) other = k;
+        }
+        wrong(sum != everywhere || everywhere < 5, "all topics together have as many results as All topics");
+        topics->setCurrentRow(other), shot("10-search-topic"), w.resize(413, 860), app.processEvents(), shot("10-search-topic-narrow"), w.resize(1180, 720), app.processEvents();
+        for (int k = 0; k < tree->topLevelItemCount(); ++k) if (tree->topLevelItem(k)->data(0, Qt::UserRole).toString() == "+all") { emit tree->itemClicked(tree->topLevelItem(k), 0); break; }
+        wrong(topics->currentRow() != 1 || search->text() != "mozilla" || ids().size() != everywhere, "the link leads to all topics with the same words");
+        search->clear(), wrong(tree->topLevelItemCount() != rows, "an empty field shows the topic again");
     }
     {                                                 // topic with all other settings of the browser: apart from our list, own search, one can be added
         const auto wrong = [&](bool x, const char *what) { if (x) ++bad, QTextStream(stdout) << "BAD other settings: " << what << '\n'; };
@@ -331,6 +348,23 @@ int main(int argc, char **argv) {
         if (!n) wrong(!table->isHidden() || table->rowCount(), "everything decided, but the list is shown");
         const int left = table->rowCount();
         if (earlier) earlier->setChecked(true), app.processEvents(), wrong((left + decided && table->isHidden()) || table->rowCount() != left + decided, "earlier decisions are missing"), earlier->setChecked(false), app.processEvents(), wrong(table->rowCount() != left, "earlier decisions stay");
+        if (earlier) {                                // decided with an older version of the browser: no longer new, marked among the other settings
+            const QString label = earlier->text(), old = "browser.tabs.closeWindowWithLastTab";
+            auto dec = Db::decisions();
+            dec[old] = {"ignore", "bool", "true", "1.0", "false", "Connections", {}}, Db::decide(dec);
+            topics->setCurrentRow(1), topics->setCurrentRow(0), app.processEvents();
+            wrong(earlier->text() != label, "a decision for an older version is still shown");
+            for (int k = 0; k < topics->count(); ++k) if (topics->item(k)->data(Qt::UserRole).toString() == "*rest") topics->setCurrentRow(k);
+            w.findChild<QLineEdit *>("search")->setText("closeWindowWithLastTab"), app.processEvents();
+            wrong(tree->topLevelItemCount() < 2 || tree->topLevelItem(1)->text(1) != "Ignored", "an ignored setting is marked among the other settings");
+            w.findChild<QLineEdit *>("search")->clear(), topics->setCurrentRow(0), dec.remove(old), Db::decide(dec);
+            if (n) {                                  // the search in the list of new settings
+                earlier->setChecked(true), w.findChild<QLineEdit *>("search")->setText("devtools policy"), app.processEvents();
+                int shown = 0;
+                for (int k = 0; k < table->rowCount(); ++k) if (!table->isRowHidden(k)) ++shown, wrong(!name(k).contains("devtools") || !name(k).contains("policy"), "the search in New settings");
+                wrong(shown != 1 || topics->currentRow() != 0, "the search in New settings finds one"), w.findChild<QLineEdit *>("search")->clear(), earlier->setChecked(false), app.processEvents();
+            }
+        }
         QTextStream(stdout) << "new settings: " << n << " to decide, " << left << " left, " << decided << " decided\n";
         for (auto *x : w.findChildren<QAbstractItemView *>()) wrong(x->testAttribute(Qt::WA_InputMethodEnabled), "a list opens the keyboard of a phone");
         shot("8-decided"), topics->setCurrentRow(1), shot("9-list");

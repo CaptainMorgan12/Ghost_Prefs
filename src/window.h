@@ -133,7 +133,9 @@ private:
     void fill();
     void searched(const QString &text);
     void mark();                                // words searched for, in the description
-    bool here(const Line &l) const { return searching() ? m_found.contains(l.id) : topic() == "*wait" ? pending(l, 0) || pending(l, 1) : topic().isEmpty() || l.topic == topic(); }      // is it in the list shown?
+    bool within(const Line &l) const { return topic() == "*wait" ? pending(l, 0) || pending(l, 1) : topic().isEmpty() || l.topic == topic(); }
+    bool here(const Line &l) const { return searching() ? m_found.contains(l.id) : within(l); }      // is it in the list shown?
+    QString topicName() const { return m_topics->currentItem() ? m_topics->currentItem()->text().section("  ", 0, 0) : QString(); }      // without the numbers
     bool searching() const { return !m_search->text().trimmed().isEmpty(); }
     void show_();
     void details();
@@ -198,7 +200,7 @@ private:
     QStringList m_foundOthers;
     QStringList m_found;                         // lines found, best first
     QSet<QString> m_words, m_fits;               // words found in the texts; settings that fit by themselves
-    int m_before = -1;                           // topic shown before the search
+    int m_outside = 0;                           // found in topics that are not shown
     QBoxLayout *m_middle;
     enum Page { List, Text, Topics, Browser };   // small screens show one of them at a time
     void open(Page p) { m_page = p, arrange(); if (p == Text) QTimer::singleShot(0, this, [this] { m_text->verticalScrollBar()->setValue(0); }); }

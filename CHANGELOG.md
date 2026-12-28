@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.16 (2026-12-27)
+
+- Changed: the search covers the selected topic. A link leads to the results of the other topics, and the words stay when another topic is selected. The search also works in "New settings"
+- Changed: "Show earlier decisions" lists those for the installed version of Firefox. Settings ignored earlier are marked under "Other settings"
+- Added: the other 419 new settings of Firefox 162 are reviewed as well, each with the reason why it is left as it is
+- Added: loading of pages in advance at the request of a website stays off if Mozilla switches it on
+- Changed: **Check** recognizes more names that may concern privacy
+
 ## 0.3.15 (2026-12-27)
 
 - Added: Firefox 162. All 148 settings that are new since ESR 153 are reviewed, each with a description and the reason why it is changed or left as it is

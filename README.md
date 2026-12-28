@@ -4,11 +4,11 @@
 
 By default, Firefox sends usage data to Mozilla and shows ads on its start page. Many of the related settings are only accessible in `about:config`. Ghost_Prefs lists them by topic, with a description, the default and current value, the recipient of data, and the source: Mozilla's documentation, the source code of Firefox, or a measurement.
 
-![Ghost_Prefs: the list of settings and the description of the selected one](docs/window-0.3.15.png)
+![Ghost_Prefs: the list of settings and the description of the selected one](docs/window-0.3.16.png)
 
 **Mobile friendly:** on small screens, the list fills the window and the description opens on its own page. In landscape, both are shown side by side.
 
-![Ghost_Prefs in phone size: list, description and landscape](docs/phone-0.3.15.png)
+![Ghost_Prefs in phone size: list, description and landscape](docs/phone-0.3.16.png)
 
 ## Usage
 
@@ -18,7 +18,7 @@ By default, Firefox sends usage data to Mozilla and shows ads on its start page.
 
 Changes can be made while Firefox is open, any number of times. They take effect after a restart of Firefox.
 
-**Search:** fuzzy search by name and description, for example "crash report". Typing errors are tolerated.
+**Search:** fuzzy search by name and description, for example "crash report". Typing errors are tolerated. The search covers the selected topic, and a link shows the results of the other topics.
 
 **Other settings:** the remaining 5,000+ Firefox settings, with Mozilla's description where available.
 
@@ -138,8 +138,8 @@ Removal: **Revert** (it also stops the service for sleeping tabs), then `sudo ap
 |---|---|
 | Firefox version | ESR 153.8, and the new settings of 162.0.2 |
 | Settings in Firefox | About 5,700, all scanned for privacy-related keywords |
-| Listed settings | 246 in 129 entries |
-| Recommended settings | 99 (95 in Firefox 162, which no longer has four of them), and sleeping tabs where the system supports them |
+| Listed settings | 247 in 129 entries |
+| Recommended settings | 100 (96 in Firefox 162, which no longer has four of them), and sleeping tabs where the system supports them |
 | Sources | Mozilla's documentation and source code, arkenfox, Betterfox, LibreWolf and other public lists |
 
 ## Test status
@@ -154,7 +154,7 @@ Tested with Firefox ESR 153 on Debian, unless stated otherwise. Websites were te
 - **Websites:** no difference on 49 websites and 5 captcha pages, compared with an untouched Firefox. Sign-in and captcha pages were opened, not used.
 - **Systems:** version 0.3.11 was built, installed, used and removed on clean systems with Debian 12, Ubuntu 24.04 and 26.04, and the desktop and Firefox package of Linux Mint 22.3. On Arch Linux, it was built from source. Version 0.3.14 was also used on a phone with FuriOS.
 - **New packages in version 0.3.13:** installed, used and removed on clean systems with Fedora 44 and the phone image of Nura 26.12, both for Intel and AMD. On openSUSE Tumbleweed, the package was installed and started, sleeping tabs were not tested there. The ARM packages were installed on Fedora 44 and Alpine 3.25, but not used on a phone yet.
-- **Firefox versions:** ESR 153 and version 162, as a package, from Mozilla and as a Snap. The 148 settings that are new in version 162 are reviewed.
+- **Firefox versions:** ESR 153 and version 162, as a package, from Mozilla and as a Snap. The 567 settings that are new in version 162 are reviewed.
 - **Sleeping tabs:** on each of these systems, five of six large tabs went to sleep, and their memory usage dropped from about 650 MB to 150 MB. Selected again, they responded within 30 milliseconds, without reloading.
 
 Not tested yet: forks and Flatpak. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
