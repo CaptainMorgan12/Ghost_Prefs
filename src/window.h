@@ -124,6 +124,7 @@ public:
     Window();
 protected:
     void resizeEvent(QResizeEvent *e) override;
+    void changeEvent(QEvent *e) override;
 private:
     void find(const QString &path);              // looks for profiles, selects this one
     void profiles();
@@ -229,5 +230,9 @@ private:
     QList<Delta> m_rows;
     int m_open = -1;                             // new settings not decided yet, -1: never checked
     QPushButton *m_check, *m_revert, *m_apply;
-    QTimer m_timer;
+    void watch();
+    QFileSystemWatcher m_changes;                // folder of the profile, only while this window is in front
+    qint64 m_was = 0;                            // process that had the profile open when the buttons were set
+    bool m_ready = false;
+    QTimer m_timer, m_soon;
 };

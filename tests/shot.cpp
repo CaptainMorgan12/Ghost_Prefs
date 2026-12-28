@@ -16,6 +16,29 @@ int main(int argc, char **argv) {
     auto *topics = w.findChild<QListWidget *>();
     tree->setCurrentItem(tree->topLevelItem(1));
     say("start"), shot("1-start");
+    if (argc > 2 && QString(argv[2]) == "idle") {       // nothing may run while the app is not used, whether it is in front or not
+        const auto used = [&] {                       // processor time of 8 seconds, ms
+            QTest::qWait(1500);
+            const clock_t c = clock();
+            QEventLoop l;
+            QTimer::singleShot(8000, &l, &QEventLoop::quit);
+            l.exec();
+            return double(clock() - c) * 1000 / CLOCKS_PER_SEC;
+        };
+        const auto wait = [&](bool open) { return QTest::qWaitFor([&] { bool is = false; for (auto *b : w.findChildren<QToolButton *>()) is = is || b->text().endsWith("open now"); return is == open; }, 4000); };
+        bool away = QTest::qWaitForWindowActive(&w);
+        const double front = used();
+        const QString dir = findProfiles().first().path;
+        QProcess hold;                                // the browser is started and closed while the window is in front
+        hold.start("python3", {"-c", "import fcntl,os,sys,time; d=sys.argv[1]; f=open(d+'/.parentlock','w'); fcntl.lockf(f,fcntl.LOCK_EX); os.path.lexists(d+'/lock') and os.unlink(d+'/lock'); os.symlink('x',d+'/lock'); time.sleep(5); os.unlink(d+'/lock')", dir});
+        const bool seen = wait(true), gone = QTest::qWaitFor([&] { return hold.state() == QProcess::NotRunning; }, 9000) && wait(false);
+        QWidget other;
+        other.show(), other.activateWindow();
+        away = QTest::qWaitForWindowActive(&other) && away && !w.isActiveWindow();
+        const double back = used();
+        QTextStream(stdout) << "idle: " << (front < 5 && back < 5 && away && seen && gone ? "PASS" : "BAD") << " | in front " << front << " ms, in the background " << back << " ms of 8 s; start seen " << seen << ", end seen " << gone << ", other window " << away << '\n';
+        return 0;
+    }
     if (argc > 2 && QString(argv[2]) == "restart") {    // a real browser is open with this profile: "Restart now"
         const qint64 old = findProfiles().first().pid();
         auto *info = w.findChild<QLabel *>("info");
@@ -201,7 +224,7 @@ int main(int argc, char **argv) {
     {                                                 // browser open (its lock is held by another process): Override works at once, for the next start
         const QString dir = findProfiles().first().path;
         QProcess hold;
-        hold.start("python3", {"-c", "import fcntl,sys,time; f=open(sys.argv[1],'w'); fcntl.lockf(f,fcntl.LOCK_EX); print('held',flush=True); time.sleep(60)", dir + "/.parentlock"});
+        hold.start("python3", {"-c", "import fcntl,os,sys,time; f=open(sys.argv[1],'w'); fcntl.lockf(f,fcntl.LOCK_EX); l=os.path.dirname(sys.argv[1])+'/lock'; os.path.lexists(l) and os.unlink(l); os.symlink('x',l); print('held',flush=True); time.sleep(60)", dir + "/.parentlock"});
         hold.waitForReadyRead(5000);
         auto *info = w.findChild<QLabel *>("info");
         const auto wrong = [&](bool x, const char *what) { if (x) ++bad, QTextStream(stdout) << "BAD browser open: " << what << " | " << info->text() << '\n'; };
@@ -226,8 +249,9 @@ int main(int argc, char **argv) {
         for (int k = 0; k < 2; ++k) {                                // the browser is started again while this window stays open
             hold.kill(), hold.waitForFinished();
             if (k) QThread::msleep(20), app.processEvents();
-            hold.start("python3", {"-c", "import fcntl,sys,time; f=open(sys.argv[1],'w'); fcntl.lockf(f,fcntl.LOCK_EX); print('held',flush=True); time.sleep(60)", dir + "/.parentlock"}), hold.waitForReadyRead(5000);
+            hold.start("python3", {"-c", "import fcntl,os,sys,time; f=open(sys.argv[1],'w'); fcntl.lockf(f,fcntl.LOCK_EX); l=os.path.dirname(sys.argv[1])+'/lock'; os.path.lexists(l) and os.unlink(l); os.symlink('x',l); print('held',flush=True); time.sleep(60)", dir + "/.parentlock"}), hold.waitForReadyRead(5000);
             for (QElapsedTimer t = [] { QElapsedTimer x; x.start(); return x; }(); t.elapsed() < 2600;) app.processEvents(QEventLoop::AllEvents, 100);
+            w.activateWindow(), (void)QTest::qWaitFor([&] { return w.isActiveWindow() && !info->text().contains("They take"); }, 3000);      // nothing runs before it comes to the front
             wrong(info->text().contains("awaiting restart") || info->text().contains("They take"), "started again: nothing waits any more, without opening this window anew");
             if (!k) item("studies")->setCheckState(0, Qt::Unchecked), app.processEvents(), press("Override"), wrong(!info->text().contains("restored"), "restored"), item("studies")->setCheckState(0, Qt::Checked), app.processEvents(), press("Override");
         }

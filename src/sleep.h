@@ -1,6 +1,10 @@
 #pragma once
 #include <QtCore/QtCore>
+#include <dirent.h>
+#include <poll.h>
+#include <sys/inotify.h>
 #include <unistd.h>
+#include "core.h"
 
 // Tabs in the background go to sleep instead of being unloaded: their memory is moved out (compressed, or to the swap space of the system) and comes back by itself when the tab is selected.
 // Runs as a service of the user (ghost-prefs --sleep-tabs). Closes nothing, changes no file. Two ways, whichever the system has:
@@ -29,6 +33,25 @@ struct Sleep {
         return c.size() > 2 && c.first().contains("firefox") && c.contains("-contentproc") && c.last() == "tab";
     }
 
+    // Returns when a browser is open. Until then nothing runs: the system reports the first file that a browser makes in the folder of its profile.
+    static QList<Profile> await() {
+        for (;;) {
+            const int fd = inotify_init1(IN_CLOEXEC);
+            const QList<Profile> all = findProfiles();
+            QSet<QString> dirs;
+            for (const Profile &p : all) dirs << p.path << QFileInfo(p.path).path();      // the folder above: new profiles
+            if (dirs.isEmpty()) dirs << QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+            for (const QString &d : std::as_const(dirs)) inotify_add_watch(fd, QFile::encodeName(d).constData(), IN_CREATE | IN_MOVED_TO | IN_ONLYDIR);
+            const bool is = open(all);              // after the watch was set: no start is missed
+            pollfd f{fd, POLLIN, 0};
+            if (!is) while (::poll(&f, 1, -1) < 0 && errno == EINTR) {}
+            ::close(fd);
+            if (is) return all;
+            QThread::sleep(2);                      // the browser takes hold of its profile
+        }
+    }
+    static bool open(const QList<Profile> &all) { for (const Profile &p : all) if (p.running()) return true; return false; }
+
     static int run() {
         QHash<int, bool> known;                    // process -> a tab?
         QHash<int, qint64> since;                  // in the background since
@@ -39,13 +62,18 @@ struct Sleep {
         QElapsedTimer clock;
         clock.start();
         qint64 last = 0, look = -300000;
+        QList<Profile> profiles = await();
         busy();
         for (;;) {
+            if (!open(profiles)) profiles = await(), look = -300000;      // closed
             const qint64 now = clock.elapsed();
             const bool all = now - look >= 300000;          // everything every five minutes, otherwise only new processes
             if (all) look = now;
             QSet<int> here;
-            for (const QString &d : QDir("/proc").entryList({"[0-9]*"}, QDir::Dirs)) here << d.toInt();
+            if (DIR *d = opendir("/proc")) {
+                while (const dirent *e = readdir(d)) if (const int p = atoi(e->d_name)) here << p;
+                closedir(d);
+            }
             for (int p : known.keys()) if (!here.contains(p)) known.remove(p), since.remove(p), done.remove(p), owner.remove(p);
             for (int p : std::as_const(here)) if (!known.contains(p) && (all || !seen.contains(p))) if ((known[p] = tab(p))) owner[p] = browser(p);
             for (int p : QSet<int>(marks)) if (!here.contains(p)) marks.remove(p);
@@ -71,7 +99,7 @@ struct Sleep {
                 last = clock.elapsed();
                 busy();
             }
-            QThread::sleep(due.size() > 1 ? 8 : any ? 30 : 60);
+            QThread::sleep(saving && free >= all_ * 15 / 100 ? 120 : due.size() > 1 ? 8 : any ? 30 : 60);
         }
     }
 

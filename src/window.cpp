@@ -279,8 +279,11 @@ Window::Window() {
     connect(m_apply, &QPushButton::clicked, this, [this] { apply(); });
     connect(m_revert, &QPushButton::clicked, this, [this] { revert(); });
     connect(m_check, &QPushButton::clicked, this, &Window::check);
-    connect(&m_timer, &QTimer::timeout, this, &Window::buttons);      // is the browser open? only while this window is
-    m_timer.start(2000);
+    connect(&m_timer, &QTimer::timeout, this, &Window::buttons);      // only while the browser is being restarted
+    connect(&m_changes, &QFileSystemWatcher::directoryChanged, &m_soon, qOverload<>(&QTimer::start));
+    connect(&m_soon, &QTimer::timeout, this, [this] { if (m_store && (m_store->profile.pid() != m_was || m_store->moved())) buttons(); });
+    m_soon.setSingleShot(true), m_soon.setInterval(500);
+    m_ready = true;
 
     find({});
 }
@@ -799,17 +802,35 @@ QString Window::stateText(const Line &l, const QList<Setting> &list) const {
     return why.isEmpty() ? then + (next ? " after restart" : "") : why;
 }
 
+void Window::changeEvent(QEvent *e) {           // nothing runs while this window is not in use: looked at once when it comes to the front, then the system reports changes in the folder of the profile
+    QWidget::changeEvent(e);
+    if (e->type() != QEvent::ActivationChange || !m_ready) return;
+    if (isActiveWindow()) buttons();
+    else watch();
+}
+
+void Window::watch() {
+    const QString want = isActiveWindow() && m_store ? m_store->profile.path : QString();
+    if (const QStringList l = m_changes.directories(); l != (want.isEmpty() ? QStringList() : QStringList{want})) {
+        if (!l.isEmpty()) m_changes.removePaths(l);
+        if (!want.isEmpty()) m_changes.addPath(want);
+    }
+    if (want.isEmpty()) m_soon.stop();
+}
+
 void Window::buttons() {
+    watch();
     follow();
     profiles();
-    const bool ready = m_store && !m_scan && m_busy.isEmpty(), open = ready && m_store->profile.running();
+    m_was = m_store ? m_store->profile.pid() : 0;                     // asked only once: it can be closed at any moment
+    const bool ready = m_store && !m_scan && m_busy.isEmpty(), open = ready && m_was != 0;
     if (ready) remember();
     int ours = 0;
     if (ready) for (const Line &l : m_lines) for (const Setting &s : l.settings) ours += m_ticks.contains(s.name) && m_store->ours(s.name);
     int n = 0;
     if (ready) for (const auto &x : chosen()) n += m_store->needs(x.second, m_forced.contains(x.second.name));
     if (ready && !open && !m_restart) m_store->settle();
-    if (m_restart && open && m_store->profile.pid() != m_pid) m_restart = false;                       // started again by hand
+    if (m_restart && open && m_was != m_pid) m_restart = false;                       // started again by hand
     if (m_restart && ready && !open && (m_pid <= 0 || ::kill(pid_t(m_pid), 0) != 0)) return finish();      // closed, and the process has ended
     const int back = ready ? int(leaving().size()) : 0;
     m_apply->setEnabled(ready && n + back > 0);
@@ -903,13 +924,13 @@ void Window::restart(bool on) {                  // the browser keeps its settin
     m_restart = on && canRestart();
     m_pid = m_restart ? m_store->profile.pid() : 0;
     m_said.clear();
-    m_timer.start(m_restart ? 300 : 2000);
+    m_restart ? m_timer.start(300) : m_timer.stop();
     buttons();
 }
 
 void Window::finish() {
     m_restart = false;
-    m_timer.start(2000);
+    m_timer.stop();
     m_store->settle();
     m_store->keepTabs();
     const Profile p = m_store->profile;

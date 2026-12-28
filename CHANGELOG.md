@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.17 (2026-12-27)
+
+- Fixed: the open window used the processor every two seconds, even in the background. It now uses no processor time while it is not in use
+- Fixed: after "Restart now", Firefox was in rare cases closed and not opened again
+- Fixed: the service for sleeping tabs uses no processor time while Firefox is closed. The start of Firefox wakes it up
+
 ## 0.3.16 (2026-12-27)
 
 - Changed: the search covers the selected topic. A link leads to the results of the other topics, and the words stay when another topic is selected. The search also works in "New settings"
