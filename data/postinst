@@ -1,4 +1,21 @@
 #!/bin/sh
+# after the installation, for deb, rpm and apk
 set -e
 # the one right ghost-prefs-pageout needs to move the memory of tabs out; without it the app offers the memory budget in its place
 [ "$1" != configure ] || setcap cap_sys_nice+ep /usr/libexec/ghost-prefs-pageout || true
+
+# Up to 0.3.17, the service for sleeping tabs wrote to /proc/<pid>/reclaim where the kernel has it, and this can make the device restart. After an update its old program runs on, so it is ended here:
+# switched off before Linux 5.10 (FuriOS), where the new version does not offer it any more; started again with the new program on newer kernels that have this file as well
+case $(uname -r) in
+  [1-4].*|5.[0-9].*|5.[0-9]-*) act='disable --now';;
+  *) [ -e /proc/self/reclaim ] || exit 0; act=try-restart;;
+esac
+for d in /run/user/*; do                     # everybody who is logged in: asks the service manager of this user, in the name of this user
+  [ -d "$d/systemd" ] || continue
+  u=$(stat -c %U "$d") c="XDG_RUNTIME_DIR=$d timeout 30 systemctl --user $act ghost-prefs-tabs.service"
+  if command -v runuser > /dev/null; then runuser -u "$u" -- sh -c "$c"; else su -s /bin/sh "$u" -c "$c"; fi > /dev/null 2>&1 || true
+done
+for f in $(grep -sl -e --sleep-tabs /proc/[0-9]*/cmdline); do      # an old program that is still there all the same: its file was replaced by this update
+  case $(readlink "${f%cmdline}exe") in /usr/bin/ghost-prefs*' (deleted)') f=${f%/cmdline}; kill "${f#/proc/}" || true;; esac
+done
+exit 0

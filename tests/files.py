@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """files.py <ghost-prefs>: override and revert on made-up profiles, without a browser. Needs GHOST_PREFS_DATA or an installed list."""
-import fcntl, os, re, shutil, subprocess, sys, tempfile, time
+import ctypes, fcntl, os, re, shutil, subprocess, sys, tempfile, time
 exe = os.path.abspath(sys.argv[1]); os.environ.setdefault('GHOST_PREFS_RECLAIM', '0'); os.environ.setdefault('GHOST_PREFS_DATA', os.path.abspath(os.path.dirname(__file__) + '/../data'))
 L = [l.rstrip('\n').split('\t') for l in open(os.environ['GHOST_PREFS_DATA'] + '/settings.tsv') if not l.startswith('#')]
 D = {l[6]: l[10] for l in L}; V = {l[6]: l[8] for l in L}; W = {l[6]: l[9] for l in L}
@@ -153,7 +153,7 @@ p = P('user_pref("browser.ai.control.default", "blocked");\nuser_pref("browser.m
 p = P('user_pref("browser.ml.chat.provider", "https://chatgpt.com");\n'); o = p.run('--override'); a = str(p.both()); ok('chatbot in use: page menu stays', PG not in a, o); p.end()
 # a system that can put tabs to sleep: the service is recommended, unloading only as a last resort; systemctl is replaced by a script
 def ctl(p, works=True):
-    f = p.home + '/systemctl'; w = p.home + '/.config/systemd/user/default.target.wants'; open(f, 'w').write('#!/bin/sh\necho "$@" >> %s/calls\n%s\ncase $2 in enable) mkdir -p %s; ln -sf /x %s/$4;; disable) rm -f %s/$4;; esac\n' % (p.home, '' if works else 'exit 1', w, w, w)); os.chmod(f, 0o755); os.environ.update(GHOST_PREFS_SYSTEMCTL=f, GHOST_PREFS_RECLAIM='1')
+    f = p.home + '/systemctl'; w = p.home + '/.config/systemd/user/default.target.wants'; open(f, 'w').write('#!/bin/sh\necho "$@" >> %s/calls\n%s\nfor u; do :; done\ncase $2 in enable) mkdir -p %s; ln -sf /x %s/$u;; disable) rm -f %s/$u;; esac\n' % (p.home, '' if works else 'exit 1', w, w, w)); os.chmod(f, 0o755); os.environ.update(GHOST_PREFS_SYSTEMCTL=f, GHOST_PREFS_RECLAIM='1')
 SV = 'ghost-prefs.sleep-tabs'
 p = P(); ctl(p); before = p.both(); o = p.run('--override'); st = p.state(); a = str(p.both()); calls = open(p.home + '/calls').read()
 ok('sleeping tabs: recommended, service on, unloading as a last resort', st[SV] == 'applied' and 'enable --now ghost-prefs-tabs.service' in calls and '"browser.tabs.unloadOnLowMemory", true' in a and 'threshold' not in a, (st[SV], calls))
@@ -164,6 +164,26 @@ p = P(); ctl(p, False); o = p.run('--override', 'memory-budget'); st = p.state()
 p = P(); os.environ['GHOST_PREFS_RECLAIM'] = '0'; device(p, 13477, 4254, 48); p.run('--override', 'memory-budget'); p.start(); a = p.read('prefs.js'); ctl(p); st = p.state(); o = p.run('--override', 'memory-budget'); p.start(); st = p.state(); b = p.read('prefs.js')
 ok('from the memory budget to sleeping tabs: new values, nothing left over', '48' in a and '90000' in a and 'threshold' not in b and '90000' not in b and st[SV] == 'applied' and 'unloadOnLowMemory", true' in b, (o, b))
 p.run('--revert'); ok('and revert gives back the values of Firefox', not [n for n in MEM if n in str(p.both())], p.both()); p.end()
+# an update on a system with Linux before 5.10 (FuriOS), where 0.3.17 and older had switched the service on: off without a question, the entry is gone, the other settings stay
+MARK = '/.config/systemd/user/default.target.wants/ghost-prefs-tabs.service'
+def calls(p): f = p.home + '/calls'; c = open(f).read() if os.path.exists(f) else ''; open(f, 'w').close(); return c.split('\n')[:-1]
+def applied(p, **files): ctl(p); device(p, 7669, 2284, 50); p.run('--override', 'memory-budget', 'beacon'); p.start(); calls(p); os.environ['GHOST_PREFS_RECLAIM'] = 'old'
+OFF = ['--user disable --now ghost-prefs-tabs.service']
+for how in ('closed', 'open'):
+    p = P(); applied(p); was = p.both(); f = held(p) if how == 'open' else None; on = os.path.islink(p.home + MARK); o = p.run('--status'); c = calls(p); s = p.read('ghost-prefs/state.json')
+    ok('old kernel, browser %s: the service is switched off by the first start of the app, and it says why' % how, on and c == OFF and not os.path.lexists(p.home + MARK) and 'can make it restart' in o, (on, c, o[:300]))
+    ok('  the entry is gone, nothing else has changed', SV not in o and SV not in s and p.both() == was and '"beacon.enabled"' in s, s)
+    o = p.run('--status'); st = p.state(); ok('  said once, asked once', 'can make it restart' not in o and not calls(p) and st['beacon.enabled'] == 'applied' and st[MEM[0]] == 'applied' and st[MEM[1]] == 'default', (o[:300], [st[n] for n in MEM]))
+    o = p.run('--override'); ok('  Override does not switch it on', p.code == 0 and not calls(p) and 'earlier versions' not in o, o)
+    if f: f.close()
+    p.start(); p.run('--revert'); ok('  Revert: everything as before', p.read('user.js') is None and not [n for n in MEM + ['beacon.enabled'] if n in str(p.both())], p.both()); p.end()
+p = P(); applied(p); o = p.run('--revert'); ok('old kernel, Revert first: service off, everything as before', calls(p) == OFF and not os.path.lexists(p.home + MARK) and p.run('--status').count(SV) == 0 and p.read('ghost-prefs/state.json') is None and not [n for n in MEM + ['beacon.enabled'] if n in str(p.both())], (o, p.both())); p.end()
+p = P(); applied(p); t = time.time(); o = p.run('--sleep-tabs'); ok('old kernel, start of the service itself: ends at once without an error and takes itself out of the start', p.code == 0 and time.time() - t < 5 and calls(p) == ['--user disable ghost-prefs-tabs.service'] and not os.path.lexists(p.home + MARK), (p.code, o)); p.end()
+p = P(); applied(p); open(p.home + '/systemctl', 'w').write('#!/bin/sh\nexit 1\n'); o = p.run('--status'); ok('old kernel, service cannot be stopped: said so with the command', 'systemctl --user disable --now ghost-prefs-tabs.service' in o and SV in p.read('ghost-prefs/state.json'), o[:300]); p.end()
+p = P(); ctl(p); os.environ['GHOST_PREFS_RECLAIM'] = 'old'; device(p, 7669, 2284, 50); o = p.run('--override', '--force', 'memory-budget'); a = p.read('prefs.js'); ok('old kernel: not even by force, the memory budget is offered in its place', not calls(p) and all(n in a for n in MEM), o); p.end()
+p = P(); ctl(p); del os.environ['GHOST_PREFS_RECLAIM']; run = subprocess.run; subprocess.run = lambda *a, **k: run(*a, preexec_fn=lambda: ctypes.CDLL(None).personality(0x20000), **k)      # the system itself calls its Linux 2.6 for this program
+os.makedirs(p.home + os.path.dirname(MARK)); os.symlink('/x', p.home + MARK); t = time.time(); p.run('--sleep-tabs'); ok('the version of Linux is read from the system', p.code == 0 and time.time() - t < 5 and calls(p) == ['--user disable ghost-prefs-tabs.service'], p.code); subprocess.run = run; p.end()
+b = open(exe, 'rb').read(); ok('no program part writes to /proc/<pid>/reclaim', b.count(b'/reclaim') == b.count(b'/proc/self/reclaim') and '/reclaim'.encode('utf-16-le') not in b)
 os.environ['GHOST_PREFS_RECLAIM'] = '0'      # a value applied earlier gets a new one while the browser is open, which is then only closed
 p = P(); device(p, 13477, 4254, 48); p.run('--override', 'memory-budget'); p.start(); device(p, 13477, 4254, 35); f = held(p); p.run('--override', 'memory-budget'); f.close(); p.run('--status'); a = p.read('prefs.js'); ok('new value for an applied setting, browser open and then closed: the new one counts', 'threshold_percent", 35' in a, a)
 p.start(); ok('  and it is applied', p.state()[MEM[1]] == 'applied', p.state()[MEM[1]]); p.end()

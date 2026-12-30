@@ -46,16 +46,22 @@ Changes can be made while Firefox is open, any number of times. They take effect
 
 ## Memory
 
-Applying the recommended settings can reduce the memory usage of Firefox by about half. On the phone used for testing, it dropped from 2.6 GB to 1.2 GB while all tabs stayed open, and on a tablet from 3.3 GB to 1.3 GB. The freed memory is available to other apps, such as navigation or the camera.
+With Linux 5.10 or newer, applying the recommended settings can reduce the memory usage of Firefox by about half. On the tablet used for testing, it dropped from 3.3 GB to 1.3 GB while all tabs stayed open. The freed memory is available to other apps, such as navigation or the camera.
 
 The app detects what the system supports and shows one of two settings:
 
 | Setting | Effect | Requirement |
 |---|---|---|
-| **Put unused tabs to sleep** | Less memory, no reloading | Linux 5.10 or newer, or FuriOS |
+| **Put unused tabs to sleep** | Less memory, no reloading | Linux 5.10 or newer |
 | **Memory budget for Firefox** | Less memory, tabs reload | Other systems, after **Check** |
 
 **Put unused tabs to sleep:** unused tabs are moved out of memory. They stay open and signed in, and they appear without reloading when they are selected. The setting is preselected and needs compressed memory or swap space.
+
+**FuriOS:** sleeping tabs are not available since version 0.3.18. FuriOS uses Linux 4.19. On the FuriPhone FLX1s, a fault in this version of Linux made the phone restart while a tab was moved out of memory. Versions 0.3.10 to 0.3.17 offer the setting on FuriOS and should be updated. The update stops the running service and switches it off. Without an update, this command does the same:
+
+```sh
+systemctl --user disable --now ghost-prefs-tabs.service
+```
 
 **Memory budget for Firefox:** tabs that have not been used for 1.5 minutes are unloaded when Firefox uses more than about a fifth of the memory. They stay in the tab bar and reload when they are selected. The setting is optional. It is not available on systems that use ZFS, because ZFS reports too little free memory.
 
@@ -155,7 +161,8 @@ Tested with Firefox ESR 153 on Debian, unless stated otherwise. Websites were te
 - **Systems:** version 0.3.11 was built, installed, used and removed on clean systems with Debian 12, Ubuntu 24.04 and 26.04, and the desktop and Firefox package of Linux Mint 22.3. On Arch Linux, it was built from source. Version 0.3.14 was also used on a phone with FuriOS.
 - **New packages in version 0.3.13:** installed, used and removed on clean systems with Fedora 44 and the phone image of Nura 26.12, both for Intel and AMD. On openSUSE Tumbleweed, the package was installed and started, sleeping tabs were not tested there. The ARM packages were installed on Fedora 44 and Alpine 3.25, but not used on a phone yet.
 - **Firefox versions:** ESR 153 and version 162, as a package, from Mozilla and as a Snap. The 567 settings that are new in version 162 are reviewed.
-- **Sleeping tabs:** on each of these systems, five of six large tabs went to sleep, and their memory usage dropped from about 650 MB to 150 MB. Selected again, they responded within 30 milliseconds, without reloading.
+- **Sleeping tabs:** on each of these systems with Linux 5.10 or newer, five of six large tabs went to sleep, and their memory usage dropped from about 650 MB to 150 MB. Selected again, they responded within 30 milliseconds, without reloading.
+- **Update to version 0.3.18:** on Debian 12 with Linux 4.19, the update stopped the running service of version 0.3.17 and switched it off, also for a user who was not logged in. The version was also installed on the FuriPhone FLX1s; the service is off there.
 
 Not tested yet: forks and Flatpak. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 

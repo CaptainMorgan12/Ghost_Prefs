@@ -64,7 +64,7 @@ struct Device {
         QList<Setting> s{{"ghost-prefs.sleep-tabs", "bool", "true", "false", "service", {}, "Service that puts tabs to sleep"}};
         for (Setting x : l->settings) if (x.name.endsWith("unloadOnLowMemory")) x.what = "Unload tabs as a last resort, when memory is nearly used up", s << x;      // the limit is the one of Firefox
         l->settings = s;
-        l->device = QString("This device supports sleeping tabs. With %1 GB of memory, tabs go to sleep after %2%3. On the phone used for testing, the memory usage of Firefox dropped from 2.6 GB to 1.2 GB.").arg(QString::number(all / 1024., 'f', 1), time, all > 8700 ? ", or after 1.5 minutes while less than a quarter of the memory is free" : "");
+        l->device = QString("This device supports sleeping tabs. With %1 GB of memory, tabs go to sleep after %2%3. On the tablet used for testing, the memory usage of Firefox dropped from 3.3 GB to 1.3 GB.").arg(QString::number(all / 1024., 'f', 1), time, all > 8700 ? ", or after 1.5 minutes while less than a quarter of the memory is free" : "");
     }
     void apply(Line *l) const {                    // the line about memory: value, and whether it fits this device
         if (Sleep::possible()) return asleep(l);
@@ -76,6 +76,7 @@ struct Device {
         else if (!total) l->hold = "Not available: this system does not report its free memory.";
         else if (zfs) l->hold = "Not available: with ZFS, the free memory is reported too low, and tabs would be unloaded without need.";
         if (checked && total) l->device = QString("%1 of memory, other programs use about %2. The budget for the browser is about %3: unused tabs are unloaded while less than %4 % of the memory are free.").arg(gb(total), gb(others), gb(budget(total))).arg(percent);
+        if (Sleep::old()) l->device = (Sleep::why() + ' ' + l->device).trimmed();
         l->tick = false;                           // unloading is the last resort: optional
     }
 };

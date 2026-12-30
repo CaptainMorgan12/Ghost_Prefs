@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.18 (2026-12-30)
+
+- Fixed: on the FuriPhone FLX1s, "Put unused tabs to sleep" could make the phone restart, because of a fault in its version of Linux (4.19). The setting is no longer available on FuriOS and on other systems with Linux older than 5.10. The update stops the running service and switches it off, and the app states the reason under "Memory budget for Firefox"
+- Versions 0.3.10 to 0.3.17 on FuriOS: until the update is installed, `systemctl --user disable --now ghost-prefs-tabs.service` switches the setting off
+- With Linux 5.10 or newer, sleeping tabs work as before. They use another function of Linux
+
 ## 0.3.17 (2026-12-27)
 
 - Fixed: the open window used the processor every two seconds, even in the background. It now uses no processor time while it is not in use

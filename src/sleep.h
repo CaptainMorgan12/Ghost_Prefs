@@ -7,17 +7,28 @@
 #include "core.h"
 
 // Tabs in the background go to sleep instead of being unloaded: their memory is moved out (compressed, or to the swap space of the system) and comes back by itself when the tab is selected.
-// Runs as a service of the user (ghost-prefs --sleep-tabs). Closes nothing, changes no file. Two ways, whichever the system has:
-// /proc/<pid>/reclaim (kernels of many phones), or ghost-prefs-pageout (process_madvise, Linux 5.10 and newer).
+// Runs as a service of the user (ghost-prefs --sleep-tabs). Closes nothing, changes no file. The work is done by ghost-prefs-pageout (process_madvise, Linux 5.10 and newer).
+// NEVER through /proc/<pid>/reclaim, which 0.3.10 to 0.3.17 used where the kernel has it (FuriOS, 4.19): the device can restart.
 struct Sleep {
     static constexpr const char *SERVICE = "ghost-prefs-tabs.service";
     static bool possible() { static const bool yes = find(); return yes; }
-    static bool find() { return qEnvironmentVariableIsSet("GHOST_PREFS_RECLAIM") ? qEnvironmentVariableIntValue("GHOST_PREFS_RECLAIM") : QFile::exists("/run/systemd/system") && read("/proc/swaps").count('\n') > 1 && (QFile::exists("/proc/self/reclaim") || (QFile::exists(helper()) && QProcess::execute(helper(), {"--test"}) == 0)); }
+    static bool find() { return qEnvironmentVariableIsSet("GHOST_PREFS_RECLAIM") ? qEnvironmentVariableIntValue("GHOST_PREFS_RECLAIM") : !old() && QFile::exists("/run/systemd/system") && read("/proc/swaps").count('\n') > 1 && QFile::exists(helper()) && QProcess::execute(helper(), {"--test"}) == 0; }
+    static bool old() {                            // Linux before 5.10, FuriOS among them. GHOST_PREFS_RECLAIM is for tests: 0 not possible, 1 possible, old
+        static const bool yes = qEnvironmentVariableIsSet("GHOST_PREFS_RECLAIM") ? qgetenv("GHOST_PREFS_RECLAIM") == "old" : QVersionNumber::fromString(QSysInfo::kernelVersion()) < QVersionNumber(5, 10);
+        return yes;
+    }
+    static QString why() {
+        const bool fault = qgetenv("GHOST_PREFS_RECLAIM") == "old" || QFile::exists("/proc/self/reclaim");
+        return fault ? "Sleeping tabs are not available on this device, because a fault in its version of Linux (" + QSysInfo::kernelVersion().section('.', 0, 1) + ") can make it restart when tabs are moved out of memory." : QString("Sleeping tabs are not available on this device, because they need Linux 5.10 or newer.");
+    }
+    static QString failed() { return "The service for sleeping tabs could not be stopped: systemctl --user disable --now " + QString(SERVICE); }
+    static void retire() { if (old() && enabled()) enable(false); }      // applied with 0.3.17 or older
     static QString helper() { return qEnvironmentVariable("GHOST_PREFS_PAGEOUT", "/usr/libexec/ghost-prefs-pageout"); }
     static bool enabled() { const QFileInfo i(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/systemd/user/default.target.wants/" + SERVICE); return i.isSymLink() || i.exists(); }
+    static QString systemctl() { return qEnvironmentVariable("GHOST_PREFS_SYSTEMCTL", "systemctl"); }
     static bool enable(bool on) {
         QProcess p;
-        p.start(qEnvironmentVariable("GHOST_PREFS_SYSTEMCTL", "systemctl"), {"--user", on ? "enable" : "disable", "--now", SERVICE});
+        p.start(systemctl(), {"--user", on ? "enable" : "disable", "--now", SERVICE});
         return p.waitForFinished(20000) && enabled() == on;
     }
 
@@ -53,6 +64,10 @@ struct Sleep {
     static bool open(const QList<Profile> &all) { for (const Profile &p : all) if (p.running()) return true; return false; }
 
     static int run() {
+        if (old()) {                               // still switched on by 0.3.17 or older: ends at once and does not start again with the next session
+            if (enabled()) QProcess::execute(systemctl(), {"--user", "disable", SERVICE});
+            return 0;
+        }
         QHash<int, bool> known;                    // process -> a tab?
         QHash<int, qint64> since;                  // in the background since
         QSet<int> done, seen;                      // done: asleep, not touched again until the tab was selected
@@ -104,11 +119,7 @@ struct Sleep {
     }
 
 private:
-    static void out(int p) {
-        QFile f(QString("/proc/%1/reclaim").arg(p));
-        if (f.exists()) { if (f.open(QIODevice::WriteOnly | QIODevice::Unbuffered)) f.write("anon"); }
-        else QProcess::execute(helper(), {QString::number(p)});
-    }
+    static void out(int p) { QProcess::execute(helper(), {QString::number(p)}); }
     static QByteArray read(const QString &path) { QFile f(path); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray(); }
     static bool tab(int p) { return isTab(read(QString("/proc/%1/cmdline").arg(p))); }
     static int browser(int p) {                    // up the family tree to the first process that is not a helper of the browser

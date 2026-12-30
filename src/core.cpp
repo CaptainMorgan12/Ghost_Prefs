@@ -492,6 +492,20 @@ QStringList Store::leftovers() const {         // applied earlier, no longer on 
     return o;
 }
 
+QString Store::retire() {
+    const QString n = "ghost-prefs.sleep-tabs", f = profile.path + "/ghost-prefs/state.json";
+    if (!Sleep::old()) return {};
+    if (Sleep::enabled()) return Sleep::failed();
+    if (!m_state.contains(n)) return {};
+    m_state.remove(n);
+    QJsonObject j = QJsonDocument::fromJson(readAll(f)).object();
+    j["settings"] = m_state;
+    if (m_state.isEmpty()) QFile::remove(f);
+    else if (const QString e = writeAll(f, QJsonDocument(j).toJson()); !e.isEmpty()) return e;
+    read();
+    return Sleep::why();
+}
+
 void Store::settle() {
     if (profile.running()) return;
     const auto undo = [this] { QStringList l; for (const QString &k : m_state.keys()) if (undoing(k)) l << k; return l; };
@@ -544,7 +558,7 @@ QString Store::revert(const QStringList &names, int *done, QStringList *kept) {
         if (!ours(n)) continue;
         QJsonObject o = m_state.value(n).toObject();
         if (o["write"].toString() == "service") {
-            if (Sleep::enabled() && !Sleep::enable(false)) return "The service could not be stopped: systemctl --user disable --now " + QString(Sleep::SERVICE);
+            if (Sleep::enabled() && !Sleep::enable(false)) return Sleep::failed();
             m_state.remove(n), ++*done;
             continue;
         }

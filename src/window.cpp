@@ -424,6 +424,7 @@ void Window::load() {
     m_store = std::make_unique<Store>(p, m_lines);
     m_store->setKnown(Db::loadScan(p), {});
     m_store->settle();
+    m_said = m_store->retire();
     const QStringList s = m_store->services();
     m_left->setText("In use, not changed: " + s.join(", ") + ".");
     m_ticks = preset();

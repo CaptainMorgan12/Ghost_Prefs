@@ -10,6 +10,7 @@ license="MIT"
 makedepends="cmake samurai qt6-qtbase-dev linux-headers libcap-setcap"
 checkdepends="python3"
 options="setcap"
+install="$pkgname.post-upgrade"
 builddir="$startdir/../.."
 
 build() {

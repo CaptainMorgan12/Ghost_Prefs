@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(ghost-prefs VERSION 0.3.17 LANGUAGES CXX)
+project(ghost-prefs VERSION 0.3.18 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -49,6 +49,7 @@ set(CPACK_RPM_CHANGELOG_FILE "${CMAKE_BINARY_DIR}/rpm-changelog")      # without
 set(CPACK_RPM_PACKAGE_LICENSE MIT)
 set(CPACK_RPM_PACKAGE_URL "https://github.com/CaptainMorgan12/Ghost_Prefs")
 set(CPACK_RPM_PACKAGE_DESCRIPTION "Overrides settings of a Firefox profile with private values and restores them, by topic or one by one. Checks with the browser itself what is in use and what is new.")
+set(CPACK_RPM_POST_INSTALL_SCRIPT_FILE "${CMAKE_CURRENT_SOURCE_DIR}/data/postinst")
 set(CPACK_RPM_USER_FILELIST "%caps(cap_sys_nice=ep) /usr/libexec/ghost-prefs-pageout")      # the same right as in data/postinst
 set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION /usr/lib/systemd /usr/lib/systemd/user /usr/share/icons /usr/share/icons/hicolor /usr/share/icons/hicolor/scalable /usr/share/icons/hicolor/scalable/apps /usr/share/applications /usr/libexec)
 include(CPack)

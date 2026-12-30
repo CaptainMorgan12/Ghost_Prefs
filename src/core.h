@@ -49,6 +49,7 @@ public:
     void settle();                             // later, when it is closed: "once" settings move from user.js to prefs.js
     QString keepTabs();                        // the browser opens the present tabs again, once
     QStringList leftovers() const;
+    QString retire();                          // sleeping tabs applied by an earlier version, no longer available on this system: removed. What there is to say about it, or empty
     int past(const Setting &s) const;                         // the version of Firefox that no longer has it, 0 = it has
     bool unlisted(const Setting &s) const { return !m_known.isEmpty() && !m_known.contains(s.name) && !s.def.isEmpty() && s.write != "service"; }      // no longer in the list of this version. Some of these are still read, so they are created all the same
     QString revert(const QStringList &names, int *done, QStringList *kept);      // browser open: the old values go into user.js for its next start

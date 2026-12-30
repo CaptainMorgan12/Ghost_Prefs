@@ -68,6 +68,7 @@ static int commandLine(QCoreApplication &app) {
     Store store(prof, lines);
     store.setKnown(Db::loadScan(prof), {});
     store.settle();
+    if (const QString x = store.retire(); !x.isEmpty()) QTextStream(stderr) << x << '\n';
     const QStringList ask = p.positionalArguments();
     for (const QString &a : ask) if (std::none_of(lines.begin(), lines.end(), [&](const Line &l) { return l.id == a; })) return fail("unknown line: " + a);
 
@@ -160,6 +161,7 @@ int main(int argc, char **argv) {
     if (argc == 2 && !qstrcmp(argv[1], "--sleep-tabs")) return Sleep::run();      // the service
     if (argc > 1) {
         QCoreApplication app(argc, argv);
+        Sleep::retire();
         return commandLine(app);
     }
     QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);          // KDE's own message windows crash when they are closed with the X
@@ -167,6 +169,7 @@ int main(int argc, char **argv) {
     QApplication::setApplicationDisplayName("Ghost_Prefs");
     QApplication::setDesktopFileName("ghost-prefs");
     QApplication::setWindowIcon(QIcon::fromTheme("ghost-prefs"));
+    Sleep::retire();
     Window w;
     w.show();
     return app.exec();
